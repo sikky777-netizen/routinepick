@@ -5,8 +5,8 @@ const fs=require('node:fs');
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
  try{
   for(const [name,profile] of [['Android',devices['Galaxy S9+']],['iPhone viewport (Chromium)',devices['iPhone 13']]]){
-   const context=await browser.newContext({...profile,browserName:'chromium',locale:'ko-KR',timezoneId:'Asia/Seoul'});
-   await context.route('**/*',route=>{const u=new URL(route.request().url());if(u.hostname==='127.0.0.1'||u.protocol==='blob:')return route.continue();return route.abort()});
+   const context=await browser.newContext({...profile,locale:'ko-KR',timezoneId:'Asia/Seoul'});
+   await context.route('**/*',route=>{const u=new URL(route.request().url());if(u.hostname==='ads-partners.coupang.com'&&u.pathname==='/g.js')return route.fulfill({contentType:'application/javascript',body:'window.PartnersCoupang={G:function(){}};'});if(u.hostname==='127.0.0.1'||u.protocol==='blob:')return route.continue();return route.abort()});
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:8080/#shorts',{waitUntil:'domcontentloaded'});
