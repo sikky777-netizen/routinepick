@@ -2,7 +2,7 @@ name: Mobile Shorts playback check
 on:
   push:
     branches: [routinepick-v2-analysis]
-    paths: ['scripts/test-mobile-short.js', '.github/workflows/mobile-short-test.yml', 'index.html', 'admin.html', 'lib/product-analysis.js', 'scripts/test-product-analysis.js', 'lib/search-quota.js', 'scripts/test-search-quota.js', 'api/coupang-search.js', 'package.json', 'analytics-client.js', 'lib/analytics-core.js', 'api/analytics.js', 'scripts/test-analytics.js', 'lib/coupang-report.js', 'api/coupang-report.js', 'scripts/test-coupang-report.js']
+    paths: ['scripts/test-mobile-short.js', '.github/workflows/mobile-short-test.yml', 'index.html', 'admin.html', 'lib/product-analysis.js', 'scripts/test-product-analysis.js', 'lib/search-quota.js', 'scripts/test-search-quota.js', 'api/coupang-search.js', 'package.json', 'analytics-client.js', 'lib/analytics-core.js', 'api/analytics.js', 'scripts/test-analytics.js', 'lib/coupang-report.js', 'api/coupang-report.js', 'scripts/test-coupang-report.js', 'lib/youtube-shorts.js', 'api/youtube-shorts.js', 'scripts/test-youtube-shorts.js', 'vercel.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
         run: node scripts/test-analytics.js
       - name: Test Coupang commission report
         run: node scripts/test-coupang-report.js
+      - name: Test YouTube upload preparation
+        run: node scripts/test-youtube-shorts.js
       - name: Install pinned browser test library
         run: npm install --prefix /tmp/routinepick-test --ignore-scripts --no-audit --no-fund playwright@1.51.1
       - name: Test playback on mobile browser profiles
