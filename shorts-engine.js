@@ -1,5 +1,5 @@
 'use strict';
-window.RoutineShorts=(()=>{
+const RoutineShorts=(()=>{
 const profiles={"paper":[5,5,"화장지 30롤, 정말 같은 양일까?"],"wipes":[5,5,"물티슈, 몇 장인지부터 확인하세요"],"kitchen":[5,5,"주방세제 대용량이 무조건 이득일까?"],"pet":[5,5,"배변패드, 장당 가격만 보면 될까?"],"litter":[5,4,"고양이 모래, kg당 가격 비교법"],"beauty":[4,4,"샴푸, 용량당 가격 확인법"],"laundry":[5,5,"세탁세제, 한 번 세탁에 얼마?"],"trash":[5,4,"쓰레기봉투, 같은 크기끼리 비교하세요"],"gloves":[3,4,"고무장갑, 켤레당 가격 확인법"],"dehumid":[3,4,"제습제, 흡습량을 꼭 확인하세요"],"lint":[4,4,"돌돌이 리필, 몇 장 들어 있을까?"],"sponge":[4,4,"수세미, 개당 가격 비교법"],"wrap":[3,4,"주방 랩, 총길이 비교법"],"filter":[4,4,"배수구 거름망, 규격부터 확인하세요"],"toothpaste":[5,4,"치약, 100g당 가격을 비교하세요"],"soap":[4,4,"핸드워시, 용량당 가격 비교법"],"tissue":[5,4,"각티슈, 한 장당 얼마일까?"],"petbags":[5,4,"산책 배변봉투, 장당 가격 확인법"],"baby":[5,5,"기저귀, 같은 사이즈끼리 비교하세요"],"drywipes":[4,4,"건티슈, 장수와 크기 확인법"],"bodywash":[4,4,"바디워시, 100ml당 가격 확인법"],"lotion":[4,4,"바디로션, 용량과 제형 비교법"],"handcream":[3,4,"핸드크림, 용량당 가격 비교법"],"sunscreen":[3,4,"선크림, 가격보다 먼저 확인할 것"]};
 const seasons={"봄":["gloves","lint","sunscreen"],"여름":["dehumid","sunscreen","bodywash"],"가을":["laundry","lint","lotion"],"겨울":["laundry","gloves","handcream","lotion"]};
 function rankTopics(t,excluded=[]){return t.picks.filter(k=>profiles[k]).map(k=>{const [repeat,utility,title]=profiles[k],season=seasons[t.season]?.includes(k)?5:3;return {key:k,title,repeat:repeat*4,season:season*3,utility:utility*2,score:repeat*4+season*3+utility*2,excluded:excluded.includes(k)}}).sort((a,b)=>Number(a.excluded)-Number(b.excluded)||b.score-a.score||a.key.localeCompare(b.key))}
@@ -11,3 +11,5 @@ function buildScript(topic,date){
  return {version:1,key:topic.key,date,title:d[0],duration:12,aspect:"9:16",width:1080,height:1920,disclosure:d[6],assetPolicy:"자체 제작 그래픽 또는 사용 권한 확보 소재만 사용",status:"draft",scenes:times.map(([start,end],i)=>({start,end,label:labels[i],caption:i===3?"생활비 절약은 루틴픽\nroutinepick.com":d[i],voice:i===3?"똑똑한 소비, 루틴픽!":d[i+3],visual:["무브랜드 제품 일러스트와 질문","용량·수량 비교 그래픽","단가 또는 구매 기준 강조","루틴픽 로고와 주소"][i]}))};
 }
 return {selectTopic,buildScript};})();
+
+if(typeof module!=='undefined'&&module.exports)module.exports=RoutineShorts;else window.RoutineShorts=RoutineShorts;
