@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "status": "preview-ready",
+  "date": "2026. 12. 10",
+  "key": "kitchen",
+  "contentId": "kitchen-v2",
+  "title": "주방세제, 한 번에 얼마나 쓸까?",
+  "duration": 12,
+  "width": 720,
+  "height": 1280,
+  "audio": false,
+  "video": "/generated/latest-short.b64",
+  "encoding": "base64",
+  "sha256": "691e0cb23c3702ad48d564f79bdbb85fca9120f346937b81cf2f5be0eec5d18e",
+  "runId": "48345024885",
+  "review": "technical-only"
+}
