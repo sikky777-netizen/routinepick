@@ -15,7 +15,7 @@ else if(type==='mesh'){rounded(c,-85,-72,170,145,24,b);c.strokeStyle=d;c.lineWid
 else if(type==='glove'){rounded(c,-55,-20,110,120,22,a);for(let i=0;i<4;i++)rounded(c,-55+i*29,-91+(i===0?22:0),25,96,12,a);c.save();c.translate(-53,25);c.rotate(-.65);rounded(c,-25,-43,27,88,12,a);c.restore();rounded(c,-58,62,116,32,9,d)}
 else if(type==='bag'){rounded(c,-75,-94,150,195,19,a);rounded(c,-72,-96,144,23,8,d);rounded(c,-49,-25,98,60,10,cream);txt(c,'DAILY',0,5,19,d)}
 else{rounded(c,-102,-63,204,126,18,a);rounded(c,-75,-37,150,72,12,b);txt(c,type==='box'?'DAILY':'CARE',0,0,22,d)}c.restore()}
-function render(canvas,d,t){canvas.width=canvas.width||W;canvas.height=canvas.height||H;const c=canvas.getContext('2d');if(!c)throw Error('Canvas를 사용할 수 없습니다.');c.save();c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);const i=t>=10?3:t>=5?2:t>=2?1:0,scene=d.scenes[i],dark=i===2||i===3,fg=dark?cream:ink,background=dark?green:cream;c.fillStyle=background;c.fillRect(0,0,W,H);
+function render(canvas,d,t){if(!canvas.width)canvas.width=W;if(!canvas.height)canvas.height=H;const c=canvas.getContext('2d');if(!c)throw Error('Canvas를 사용할 수 없습니다.');c.save();c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);const i=t>=10?3:t>=5?2:t>=2?1:0,scene=d.scenes[i],dark=i===2||i===3,fg=dark?cream:ink,background=dark?green:cream;c.fillStyle=background;c.fillRect(0,0,W,H);
 txt(c,'routinepick.',360,100,38,fg,800);txt(c,'DAILY GUIDE  /  '+(i+1)+' OF 4',360,166,20,dark?lime:green,600);
 rounded(c,55,205,610,8,4,dark?'#52735e':'#e0e3d7');rounded(c,55,205,Math.max(8,610*Math.min(1,t/12)),8,4,dark?lime:green);
 txt(c,names[d.key]||'생활용품',360,278,29,dark?lime:green);
