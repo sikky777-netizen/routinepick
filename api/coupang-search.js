@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const {analyzeProduct,recommendProducts} = require('../lib/product-analysis');
 module.exports = async function(req,res) {
   res.setHeader('Cache-Control','no-store');
-  if(req.method === 'GET') return res.status(200).json({ok:true,version:'recommendation-v4'});
+  if(req.method === 'GET') return res.status(200).json({ok:true,version:'recommendation-v5'});
   if(req.method !== 'POST') return res.status(405).json({error:'POST 요청만 가능합니다.'});
   const token=process.env.ROUTINEPICK_ADMIN_TOKEN || '';
   const provided=String(req.headers['x-routinepick-admin-token'] || req.headers.authorization || '').replace(/^Bearer /,'');
@@ -25,6 +25,6 @@ module.exports = async function(req,res) {
     const safeImage=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&(u.hostname==='coupangcdn.com'||u.hostname.endsWith('.coupangcdn.com')||u.hostname==='coupang.com'||u.hostname.endsWith('.coupang.com'))?u.href:null;}catch{return null;}};
     const products=items.filter(x=>x&&typeof x==='object').map(x=>({id:String(x.productId??''),name:String(x.productName||''),price:Number(x.productPrice),url:safeUrl(x.productUrl),image:safeImage(x.productImage),analysis:analyzeProduct(x.productName,x.productPrice,keyword)})).filter(x=>x.id&&x.name&&Number.isFinite(x.price)&&x.price>0&&x.url);
     console.info('coupang-search success',JSON.stringify({received:items.length,accepted:products.length,images:products.filter(x=>x.image).length}));
-    return res.status(200).json({items:products,recommendations:recommendProducts(products),received:items.length,accepted:products.length,images:products.filter(x=>x.image).length,checkedAt:new Date().toISOString()});
+    return res.status(200).json({items:products,recommendations:recommendProducts(products),comparisonVerified:false,received:items.length,accepted:products.length,images:products.filter(x=>x.image).length,checkedAt:new Date().toISOString()});
   } catch(e){console.warn('coupang-search request failed',e?.name==='TimeoutError'?'timeout':'network or response');return res.status(502).json({error:'쿠팡 API 연결에 실패했습니다.'});}
 };
