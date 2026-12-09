@@ -1,8 +1,9 @@
 const crypto = require('node:crypto');
+const {reserveSearch,LIMIT}=require('../lib/search-quota');
 const {analyzeProduct,recommendProducts,filterProducts} = require('../lib/product-analysis');
 module.exports = async function(req,res) {
   res.setHeader('Cache-Control','no-store');
-  if(req.method === 'GET') return res.status(200).json({ok:true,version:'recommendation-v7',policy:'exact-name-pack-candidates',weeklyPublishing:false});
+  if(req.method === 'GET') return res.status(200).json({ok:true,version:'recommendation-v8',quotaConfigured:!!process.env.BLOB_READ_WRITE_TOKEN,quotaLimit:LIMIT,quotaWindowMinutes:61,policy:'exact-name-pack-candidates',weeklyPublishing:false});
   if(req.method !== 'POST') return res.status(405).json({error:'POST 요청만 가능합니다.'});
   const token=process.env.ROUTINEPICK_ADMIN_TOKEN || '';
   const provided=String(req.headers['x-routinepick-admin-token'] || req.headers.authorization || '').replace(/^Bearer /,'');
@@ -11,6 +12,8 @@ module.exports = async function(req,res) {
   if(!keyword || keyword.length>80) return res.status(400).json({error:'검색어를 확인하세요.'});
   const access=process.env.COUPANG_ACCESS_KEY, secret=process.env.COUPANG_SECRET_KEY;
   if(!access||!secret) return res.status(503).json({error:'쿠팡 API 키 설정이 필요합니다.'});
+  let quota;try{quota=await reserveSearch()}catch(e){console.warn('coupang quota unavailable');return res.status(503).json({error:'호출 한도 보호 저장소 확인 실패 · 쿠팡 요청을 보내지 않았습니다.',stage:'quota-unavailable'})}
+  if(!quota.allowed){res.setHeader('Retry-After',String(quota.retryAfter));return res.status(429).json({error:'최근 61분 조회 한도에 도달했습니다. '+Math.ceil(quota.retryAfter/60)+'분 후 다시 조회하세요.',stage:'quota-limit',retryAfter:quota.retryAfter,remaining:0})}
   const path='/v2/providers/affiliate_open_api/apis/openapi/products/search';
   const limit=body?.limit===10?10:5;
   const query='keyword='+encodeURIComponent(keyword)+'&limit='+limit;
@@ -28,6 +31,6 @@ module.exports = async function(req,res) {
     const selection=filterProducts(products),accepted=selection.accepted,invalid=items.length-products.length;
     const excluded=selection.excluded+invalid,exclusionReasons=[...selection.reasons,...(invalid?[{reason:'유효하지 않은 상품 응답',count:invalid}]:[])];
     console.info('coupang-search success',JSON.stringify({received:items.length,accepted:accepted.length,excluded}));
-    return res.status(200).json({items:accepted,recommendations:recommendProducts(accepted),comparisonVerified:false,comparisonBasis:'exact-name-pack-candidates',requestedLimit:limit,received:items.length,accepted:accepted.length,excluded,exclusionReasons,images:accepted.filter(x=>x.image).length,checkedAt:new Date().toISOString()});
+    return res.status(200).json({items:accepted,recommendations:recommendProducts(accepted),comparisonVerified:false,comparisonBasis:'exact-name-pack-candidates',requestedLimit:limit,remainingCalls:quota.remaining,quotaLimit:LIMIT,received:items.length,accepted:accepted.length,excluded,exclusionReasons,images:accepted.filter(x=>x.image).length,checkedAt:new Date().toISOString()});
   } catch(e){console.warn('coupang-search request failed',e?.name==='TimeoutError'?'timeout':'network or response');return res.status(502).json({error:'쿠팡 API 연결에 실패했습니다.'});}
 };
