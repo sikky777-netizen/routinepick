@@ -57,6 +57,17 @@ async function verifyCalculator(page){
    page.on('dialog',d=>d.accept());await page.locator('#token').fill('test-only');await page.locator('#weekly-run').click();await page.waitForFunction(()=>document.querySelector('#weekly-status').textContent.startsWith('완료'));if(calls!==6||await page.locator('#weekly-results section').count()!==6||await page.locator('#token').inputValue()!=='')throw Error('weekly batch failed');
    await page.locator('#weekly-clear').click();if(await page.locator('#weekly-results section').count())throw Error('clear failed');
    console.log(JSON.stringify({profile:name,weekly:'pass',apiCalls:calls,storage:'none',mock:true}));
+   await page.unroute('**/api/coupang-search');
+   const sample=[{id:'demo-a',name:'검증 예시 주방세제 500ml 1개',price:4000,url:'https://www.coupang.com/test-a',analysis:{category:'kitchen',unit:'100ml',quantity:5,status:'candidate',unitPrice:800},roles:['실속 후보'],groupSize:2},{id:'demo-b',name:'검증 예시 주방세제 500ml 2개',price:6000,url:'https://www.coupang.com/test-b',analysis:{category:'kitchen',unit:'100ml',quantity:10,status:'candidate',unitPrice:600},roles:['가성비 후보','대용량 후보'],groupSize:2}];
+   await page.route('**/api/coupang-search',route=>route.fulfill({json:{received:2,accepted:2,excluded:0,exclusionReasons:[],items:sample,recommendations:sample,checkedAt:new Date().toISOString()}}));
+   await page.locator('#token').fill('test-only');await page.locator('#admin-keyword').fill('주방세제');await page.locator('#admin button').click();
+   const previewButton=page.locator('#recommend-results button');await previewButton.waitFor({state:'visible'});const [popup]=await Promise.all([page.waitForEvent('popup'),previewButton.click()]);
+   await popup.waitForFunction(()=>document.querySelector('#mode')?.textContent==='관리자 검증용 상품',null,{timeout:15000});
+   if(await popup.locator('#results .product').count()!==2)throw Error('preview rows');
+   await popup.locator('#usage').fill('1000');const insight=await popup.locator('#insight').textContent();if(!insight.includes('월 2,000원')||!insight.includes('연간 24,000원'))throw Error('preview annual '+insight);
+   await popup.locator('#usage-slider').evaluate(e=>{e.value='500';e.dispatchEvent(new Event('input',{bubbles:true}))});if(await popup.locator('#usage').inputValue()!=='500')throw Error('slider sync');
+   await popup.reload({waitUntil:'domcontentloaded'});if((await popup.locator('#mode').textContent())!=='가상 예시 데이터')throw Error('preview persisted');
+   await popup.close();console.log(JSON.stringify({profile:name,consumerPreview:'pass',annual:'pass',slider:'pass',persisted:false,mock:true}));
    const adminCalc=await verifyCalculator(page);console.log(JSON.stringify({profile:name,page:'admin',...adminCalc}));
    if(errors.length)throw Error(name+' page errors '+errors.join('; '));
    console.log(JSON.stringify({profile:name,...before,playback:'pass',calculator:'pass'}));
