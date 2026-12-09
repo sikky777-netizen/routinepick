@@ -1,0 +1,55 @@
+name: Daily Shorts draft
+on:
+  push:
+    branches: [routinepick-v2-analysis]
+    paths: ['.github/workflows/daily-short.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '10 21 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: routinepick-daily-short-draft
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: routinepick-v2-analysis
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-noto-cjk python3-pil
+      - name: Verify no-repeat policy
+        run: node scripts/daily-short.js test
+      - name: Generate and validate a fresh draft
+        id: render
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/routinepick-short
+          node scripts/daily-short.js select > /tmp/routinepick-short/draft.json
+          if node -e "if(!require('/tmp/routinepick-short/draft.json').skip)process.exit(1)"; then
+            cat /tmp/routinepick-short/draft.json
+            echo 'created=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          /usr/bin/python3 scripts/render-short.py /tmp/routinepick-short/draft.json /tmp/routinepick-short/short.mp4 > /tmp/routinepick-short/check.json
+          cat /tmp/routinepick-short/check.json
+          node scripts/daily-short.js record /tmp/routinepick-short/draft.json
+          git config user.name 'routinepick-shorts[bot]'
+          git config user.email 'routinepick-shorts[bot]@users.noreply.github.com'
+          git add generated/shorts-history.json
+          git commit -m 'Record unique daily draft (not published)'
+          git push origin HEAD:routinepick-v2-analysis
+          echo 'created=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.render.outputs.created == 'true'
+        with:
+          name: routinepick-short-draft
+          path: /tmp/routinepick-short/
+          retention-days: 30
+          if-no-files-found: error
