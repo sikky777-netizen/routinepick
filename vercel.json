@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/youtube-shorts.js": {
+      "includeFiles": "generated/latest-short.*",
+      "maxDuration": 60
+    }
+  }
+}
