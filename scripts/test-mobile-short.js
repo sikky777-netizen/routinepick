@@ -1,6 +1,32 @@
 'use strict';
 const {chromium,devices}=require('playwright');
 const fs=require('node:fs');
+async function verifyCalculator(page){
+ return page.evaluate(()=>{
+  const fail=m=>{throw Error(m)},q=id=>document.getElementById(id),number=v=>new Intl.NumberFormat('ko-KR',{maximumFractionDigits:2}).format(v);
+  const input=(id,value)=>{q(id).value=String(value);q(id).dispatchEvent(new Event('input',{bubbles:true}))};
+  let tested=0;
+  for(const [id,c] of Object.entries(catalog)){
+   pick(id);
+   const factor=['100ml','100g'].includes(c.unit)?100:1,unit=factor===100?c.unit.slice(3):c.unit;
+   if(Number(q('usage').value)!==c.usage*factor||!q('usage-label').textContent.includes('('+unit+')'))fail(id+' default input');
+   const raw=factor===100?100:1;input('usage',raw);
+   const costs=c.data.map(([p,n])=>p/n),gap=(Math.max(...costs)-Math.min(...costs))*raw/factor;
+   if(!q('insight').textContent.includes('월 '+number(raw)+' '+unit+' 사용')||!q('insight').textContent.includes('월 '+number(gap)+'원'))fail(id+' gap '+q('insight').textContent);
+   const card=q('results').querySelector('.product.best'),best=c.data.find(([p,n])=>p/n===Math.min(...costs));
+   const values=[...card.querySelectorAll('dd')].map(x=>x.textContent);
+   if(values[1]!==number(best[1]*factor)+' '+unit||values[2]!==number(best[0]/best[1]*raw/factor)+'원')fail(id+' quantity or monthly cost '+values.join('/'));
+   tested++;
+  }
+  pick('kitchen');input('usage',1000);if(!q('insight').textContent.includes('월 1,000 ml 사용')||!q('insight').textContent.includes('월 1,550원'))fail('1000ml regression');
+  input('usage',100);for(const [i,n,p,a] of [[0,'테스트 A',4000,500],[1,'테스트 B',9000,1000]]){q('name'+i).value=n;q('price'+i).value=p;q('qty'+i).value=a}
+  q('calculate').click();if(!q('insight').textContent.includes('월 100 ml 사용')||!q('insight').textContent.includes('월 100원'))fail('manual conversion '+q('insight').textContent);
+  const best=q('results').querySelector('.product.best');if(!best.textContent.includes('800원')||![...best.querySelectorAll('dd')].some(x=>x.textContent==='500 ml'))fail('manual price');
+  input('usage',0);if(!q('insight').textContent.includes('올바르게 입력'))fail('invalid usage');
+  return {categories:tested,manual:'pass',invalid:'pass',regression1000ml:'pass'};
+ })
+}
+
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
  try{
@@ -21,6 +47,9 @@ const fs=require('node:fs');
    await page.locator('#today-short button').click();
    const heading=await page.locator('#compare').innerText();
    if(!heading.includes('주방세제')&&fs.readFileSync('generated/latest-short.json','utf8').includes('"key": "kitchen"'))throw Error('wrong comparison category');
+   const homeCalc=await verifyCalculator(page);console.log(JSON.stringify({profile:name,page:'home',...homeCalc}));
+   await page.goto('http://127.0.0.1:8080/admin.html',{waitUntil:'domcontentloaded'});
+   const adminCalc=await verifyCalculator(page);console.log(JSON.stringify({profile:name,page:'admin',...adminCalc}));
    if(errors.length)throw Error(name+' page errors '+errors.join('; '));
    console.log(JSON.stringify({profile:name,...before,playback:'pass',calculator:'pass'}));
    await context.close();
