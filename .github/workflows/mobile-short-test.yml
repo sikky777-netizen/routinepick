@@ -2,7 +2,7 @@ name: Mobile Shorts playback check
 on:
   push:
     branches: [routinepick-v2-analysis]
-    paths: ['scripts/test-mobile-short.js', '.github/workflows/mobile-short-test.yml', 'index.html']
+    paths: ['scripts/test-mobile-short.js', '.github/workflows/mobile-short-test.yml', 'index.html', 'admin.html', 'lib/product-analysis.js', 'scripts/test-product-analysis.js']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test product title and unit parser
+        run: node scripts/test-product-analysis.js
       - name: Install pinned browser test library
         run: npm install --prefix /tmp/routinepick-test --ignore-scripts --no-audit --no-fund playwright@1.51.1
       - name: Test playback on mobile browser profiles
