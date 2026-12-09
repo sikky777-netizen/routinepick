@@ -15,15 +15,17 @@ else if(type==='mesh'){rounded(c,-85,-72,170,145,24,b);c.strokeStyle=d;c.lineWid
 else if(type==='glove'){rounded(c,-55,-20,110,120,22,a);for(let i=0;i<4;i++)rounded(c,-55+i*29,-91+(i===0?22:0),25,96,12,a);c.save();c.translate(-53,25);c.rotate(-.65);rounded(c,-25,-43,27,88,12,a);c.restore();rounded(c,-58,62,116,32,9,d)}
 else if(type==='bag'){rounded(c,-75,-94,150,195,19,a);rounded(c,-72,-96,144,23,8,d);rounded(c,-49,-25,98,60,10,cream);txt(c,'DAILY',0,5,19,d)}
 else{rounded(c,-102,-63,204,126,18,a);rounded(c,-75,-37,150,72,12,b);txt(c,type==='box'?'DAILY':'CARE',0,0,22,d)}c.restore()}
-function render(canvas,d,t){if(!canvas.width)canvas.width=W;if(!canvas.height)canvas.height=H;const c=canvas.getContext('2d');if(!c)throw Error('Canvas를 사용할 수 없습니다.');c.save();c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);const i=t>=10?3:t>=5?2:t>=2?1:0,scene=d.scenes[i],dark=i===2||i===3,fg=dark?cream:ink,background=dark?green:cream;c.fillStyle=background;c.fillRect(0,0,W,H);
-txt(c,'routinepick.',360,100,38,fg,800);txt(c,'DAILY GUIDE  /  '+(i+1)+' OF 4',360,166,20,dark?lime:green,600);
-rounded(c,55,205,610,8,4,dark?'#52735e':'#e0e3d7');rounded(c,55,205,Math.max(8,610*Math.min(1,t/12)),8,4,dark?lime:green);
-txt(c,names[d.key]||'생활용품',360,278,29,dark?lime:green);
-if(i===0){lines(c,scene.caption,367,55,fg,600);art(c,types[d.key],360,760,1.8);txt(c,'비교하는 습관이 생활비를 바꿉니다',360,1010,26,green,600)}
-else if(i===1){rounded(c,55,340,610,470,28,'#e6ebdc');lines(c,scene.caption,490,44,ink,535,1.65);art(c,types[d.key],360,905,.82)}
-else if(i===2){rounded(c,55,340,610,480,28,'#224533');lines(c,scene.caption,470,44,lime,530,1.55);txt(c,'구매 전에 비교 기준을 확인하세요',360,930,28,cream,600)}
-else{txt(c,'routinepick.com',360,510,47,lime,800);lines(c,'생활비 절약은 루틴픽',610,39,cream);art(c,types[d.key],360,860,.9)}
-rounded(c,50,1110,620,82,16,dark?'#244533':'#e7eadf');lines(c,d.disclosure,1140,21,fg,575,1.22);c.restore()}
+function fitBlock(c,text,cy,width,height,color,start=54,min=30,maxLines=4){
+ for(let size=start;size>=min;size-=2){c.font='700 '+size+'px "Noto Sans KR","Malgun Gothic",sans-serif';const out=[];for(const p of String(text).split('\n')){let line='';for(const word of p.split(/\s+/)){const candidate=(line+' '+word).trim();if(c.measureText(candidate).width<=width){line=candidate;continue}if(line)out.push(line);line='';for(const ch of word){if(line&&c.measureText(line+ch).width>width){out.push(line);line=''}line+=ch}}if(line)out.push(line)}if(out.length&&out.length<=maxLines&&out.length*size*1.35<=height){out.forEach((v,i)=>txt(c,v,340,cy+(i-(out.length-1)/2)*size*1.35,size,color));return true}}throw Error('자막이 안전 영역을 초과했습니다.');
+}
+function render(canvas,d,t){if(!canvas.width)canvas.width=W;if(!canvas.height)canvas.height=H;const c=canvas.getContext('2d');if(!c)throw Error('Canvas를 사용할 수 없습니다.');c.save();try{c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);const i=t>=10?3:t>=5?2:t>=2?1:0,scene=d.scenes[i],dark=i>=2,fg=dark?cream:ink,accent=dark?lime:green;c.fillStyle=dark?green:cream;c.fillRect(0,0,W,H);
+ txt(c,'routinepick.',155,124,34,fg,800);txt(c,'0'+(i+1)+' / 04',570,124,22,accent);
+ rounded(c,58,166,564,11,5,dark?'#52735e':'#dfe5d8');rounded(c,58,166,Math.max(4,564*Math.min(1,(t+.1)/12)),11,5,accent);rounded(c,58,205,564,65,20,dark?'#244533':'#e6ebdc');fitBlock(c,names[d.key]||'생활용품',237,520,50,accent,32,24,1);
+ if(i===0){fitBlock(c,scene.caption,415,550,240,fg,60,38,3);art(c,types[d.key],340,730+8*Math.sin(t*2.2),1.2);fitBlock(c,'구매 전에 꼭 확인하세요',905,540,70,accent,28,24,2)}
+ else if(i===1||i===2){rounded(c,58,325,564,450,28,dark?'#224533':'#e6ebdc');txt(c,i===1?'비교 기준':'핵심 체크',340,380,27,accent);fitBlock(c,scene.caption,555,490,280,dark?accent:fg,54,32,4);fitBlock(c,'같은 조건에서 비교하세요',867,535,90,fg,30,24,2)}
+ else{fitBlock(c,'상품 비교는',410,550,110,lime,52,38,2);rounded(c,58,500,564,165,30,lime);fitBlock(c,'루틴픽에서',570,520,100,ink,57,38,2);fitBlock(c,'routinepick.com',752,540,100,cream,44,30,1);fitBlock(c,'영상 관련 상품의 단가를 확인하세요',865,535,100,cream,29,24,2)}
+ rounded(c,58,962,564,92,16,dark?'#244533':'#e7eadf');fitBlock(c,d.disclosure,1008,520,78,fg,22,17,2)
+ }finally{c.restore()}}
 function supported(){return typeof MediaRecorder!=='undefined'&&typeof HTMLCanvasElement.prototype.captureStream==='function'}
 function chooseMime(){return ['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||''}
 async function record(canvas,d,{onProgress=()=>{},signal}={}){if(!supported())throw Error('이 브라우저는 영상 녹화를 지원하지 않습니다. Chrome에서 시도해 주세요.');if(document.hidden)throw Error('화면을 켠 상태에서 생성하세요.');if(signal?.aborted)throw Error('생성이 취소되었습니다.');await document.fonts?.ready;const mimeType=chooseMime();if(!mimeType)throw Error('지원되는 영상 형식이 없습니다.');render(canvas,d,0);const stream=canvas.captureStream(30);let rec;try{rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:2500000})}catch(e){stream.getTracks().forEach(t=>t.stop());throw e}const chunks=[];
