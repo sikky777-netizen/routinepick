@@ -3,5 +3,15 @@
   "reservedIds": [
     "kitchen-v1"
   ],
-  "entries": []
+  "entries": [
+    {
+      "date": "2026. 12. 10",
+      "key": "kitchen",
+      "contentId": "kitchen-v2",
+      "fingerprint": "076e30d1ac08fee7ba7b0e6ac3cc36c7daa033f1dddd89b174f2df27a90a9d45",
+      "title": "주방세제, 한 번에 얼마나 쓸까?",
+      "runId": "48345024885",
+      "status": "rendered-not-published"
+    }
+  ]
 }
