@@ -12,7 +12,7 @@ module.exports=async function(req,res){
  const c=credentials();if(!c)return res.status(503).json({error:'Google 서비스 계정 JSON 환경변수 설정이 필요합니다.'});
  let body=req.body;if(typeof body==='string'){try{body=JSON.parse(body)}catch{return res.status(400).json({error:'잘못된 요청'})}}
  if(body?.confirm!==true||typeof body?.key!=='string'||!/^[a-z]{1,20}$/.test(body.key))return res.status(400).json({error:'음성 생성 확인 및 상품군이 필요합니다.'});
- const draft=buildScript({key:body.key},'');if(!draft||!Array.isArray(draft.scenes))return res.status(400).json({error:'지원하지 않는 대본입니다.'});
+ const variant=body.variant===undefined?1:body.variant;if(!Number.isInteger(variant)||variant<1||variant>100)return res.status(400).json({error:'잘못된 대본 버전'});const draft=buildScript({key:body.key,variant},'');if(!draft||!Array.isArray(draft.scenes))return res.status(400).json({error:'지원하지 않는 대본입니다.'});
  const text=draft.scenes.map(s=>s.voice).join(' ');
  if(!text||text.length>200)return res.status(400).json({error:'대본 길이 제한 초과'});
  try{
