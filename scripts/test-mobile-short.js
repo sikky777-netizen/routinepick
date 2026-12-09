@@ -48,6 +48,11 @@ async function verifyCalculator(page){
    const heading=await page.locator('#compare').innerText();
    if(!heading.includes('주방세제')&&fs.readFileSync('generated/latest-short.json','utf8').includes('"key": "kitchen"'))throw Error('wrong comparison category');
    const weeklyHome=await page.locator('#weekly-pickgrid h3').allTextContents();if(weeklyHome.length!==6)throw Error('weekly guide count');
+   const liveKey=await page.evaluate(()=>RoutineWeekly.weeklyPlan(groups).picks[0]);const unit=await page.evaluate(k=>catalog[k].unit,liveKey);
+   let publicCalls=0;await page.route('**/api/coupang-search',route=>{publicCalls++;const body=route.request().postDataJSON();if(body.public!==true||body.key!==liveKey)throw Error('public key');const recommendations=publicCalls===1?[1,2].map(i=>({id:'public-'+i,name:'모의 상품 '+i,price:4000*i,url:'https://www.coupang.com/test-'+i,analysis:{category:liveKey,unit,quantity:i*5,status:'candidate'}})):[];return route.fulfill({json:{recommendations,checkedAt:new Date().toISOString()}})});
+   await page.locator('#weekly-pickgrid button').first().click();await page.waitForFunction(()=>document.querySelector('#mode').textContent==='쿠팡 실시간 조회 후보');if(await page.locator('#results .product').count()!==2)throw Error('public results missing');await page.locator('#usage').fill('100');if(publicCalls!==1)throw Error('calculator triggered API');if(await page.locator('#results a[rel*="sponsored"]').count()!==2)throw Error('affiliate links missing');
+   await page.locator('#live-compare').click();await page.waitForFunction(()=>document.querySelector('#mode').textContent==='실제 상품 비교 대기');if(await page.locator('#results .product').count()!==0||publicCalls!==2)throw Error('empty live results not cleared');
+   await page.unroute('**/api/coupang-search');console.log(JSON.stringify({profile:name,publicLive:'pass',noForcedRecommendation:'pass',extraCalls:0,mock:true}));
    const homeCalc=await verifyCalculator(page);console.log(JSON.stringify({profile:name,page:'home',...homeCalc}));
    await page.goto('http://127.0.0.1:8080/admin.html',{waitUntil:'domcontentloaded'});
    const weeklyAdmin=await page.locator('#plan-list button').evaluateAll(bs=>bs.map(b=>b.lastChild.textContent));if(JSON.stringify(weeklyHome)!==JSON.stringify(weeklyAdmin))throw Error('weekly plan mismatch '+JSON.stringify({weeklyHome,weeklyAdmin}));
