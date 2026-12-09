@@ -1,8 +1,8 @@
 const crypto = require('node:crypto');
-const {analyzeProduct,recommendProducts} = require('../lib/product-analysis');
+const {analyzeProduct,recommendProducts,filterProducts} = require('../lib/product-analysis');
 module.exports = async function(req,res) {
   res.setHeader('Cache-Control','no-store');
-  if(req.method === 'GET') return res.status(200).json({ok:true,version:'recommendation-v5'});
+  if(req.method === 'GET') return res.status(200).json({ok:true,version:'recommendation-v6',policy:'exclude-unclear'});
   if(req.method !== 'POST') return res.status(405).json({error:'POST 요청만 가능합니다.'});
   const token=process.env.ROUTINEPICK_ADMIN_TOKEN || '';
   const provided=String(req.headers['x-routinepick-admin-token'] || req.headers.authorization || '').replace(/^Bearer /,'');
@@ -21,10 +21,12 @@ module.exports = async function(req,res) {
     const data=await result.json();
     if(String(data.rCode)!=='0') {const code=String(data.rCode??'unknown').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,30);console.warn('coupang-search upstream code',code);return res.status(502).json({error:'쿠팡 API 오류 (코드 '+code+'). 승인 및 호출 한도를 확인하세요.',stage:'upstream-code',upstreamCode:code});}
     if(!Array.isArray(data.data?.productData))return res.status(502).json({error:'쿠팡 응답에 상품 목록이 없습니다.',stage:'response-schema'}); const items=data.data.productData;
-    const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'&&(u.hostname==='coupang.com'||u.hostname.endsWith('.coupang.com')||u.hostname==='coupa.ng')?u.href:null;}catch{return null;}};
+    const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&(u.hostname==='coupang.com'||u.hostname.endsWith('.coupang.com')||u.hostname==='coupa.ng')?u.href:null;}catch{return null;}};
     const safeImage=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&(u.hostname==='coupangcdn.com'||u.hostname.endsWith('.coupangcdn.com')||u.hostname==='coupang.com'||u.hostname.endsWith('.coupang.com'))?u.href:null;}catch{return null;}};
-    const products=items.filter(x=>x&&typeof x==='object').map(x=>({id:String(x.productId??''),name:String(x.productName||''),price:Number(x.productPrice),url:safeUrl(x.productUrl),image:safeImage(x.productImage),analysis:analyzeProduct(x.productName,x.productPrice,keyword)})).filter(x=>x.id&&x.name&&Number.isFinite(x.price)&&x.price>0&&x.url);
-    console.info('coupang-search success',JSON.stringify({received:items.length,accepted:products.length,images:products.filter(x=>x.image).length}));
-    return res.status(200).json({items:products,recommendations:recommendProducts(products),comparisonVerified:false,received:items.length,accepted:products.length,images:products.filter(x=>x.image).length,checkedAt:new Date().toISOString()});
+    const products=items.filter(x=>x&&typeof x==='object').map(x=>({id:String(x.productId??''),name:String(x.productName||''),price:Number(x.productPrice),url:safeUrl(x.productUrl),image:safeImage(x.productImage),analysis:analyzeProduct(x.productName,x.productPrice,keyword)}));
+    const selection=filterProducts(products),accepted=selection.accepted,invalid=items.length-products.length;
+    const excluded=selection.excluded+invalid,exclusionReasons=[...selection.reasons,...(invalid?[{reason:'유효하지 않은 상품 응답',count:invalid}]:[])];
+    console.info('coupang-search success',JSON.stringify({received:items.length,accepted:accepted.length,excluded}));
+    return res.status(200).json({items:accepted,recommendations:recommendProducts(accepted),comparisonVerified:false,received:items.length,accepted:accepted.length,excluded,exclusionReasons,images:accepted.filter(x=>x.image).length,checkedAt:new Date().toISOString()});
   } catch(e){console.warn('coupang-search request failed',e?.name==='TimeoutError'?'timeout':'network or response');return res.status(502).json({error:'쿠팡 API 연결에 실패했습니다.'});}
 };
