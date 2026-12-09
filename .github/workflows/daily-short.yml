@@ -28,6 +28,10 @@ jobs:
         run: node scripts/daily-short.js test
       - name: Generate and validate a fresh draft
         id: render
+        env:
+          NAVER_TREND_ENABLED: ${{ vars.NAVER_TREND_ENABLED }}
+          NAVER_HUB_CLIENT_ID: ${{ secrets.NAVER_HUB_CLIENT_ID }}
+          NAVER_HUB_CLIENT_SECRET: ${{ secrets.NAVER_HUB_CLIENT_SECRET }}
         shell: bash
         run: |
           set -euo pipefail
