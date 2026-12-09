@@ -1,0 +1,52 @@
+name: Shorts layout and render QA
+on:
+  push:
+    branches: [routinepick-v2-analysis]
+    paths: ['scripts/render-short.py', 'shorts-engine.js', 'shorts-video.js', '.github/workflows/shorts-layout-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: routinepick-shorts-layout-qa
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install renderer
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-noto-cjk python3-pil
+      - name: Validate every editorial draft layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/routinepick-layout
+          node -e "const fs=require('fs'),s=require('./shorts-engine'),{names}=require('./lib/weekly-public');const all=Object.keys(names).flatMap(key=>s.availableVariants(key).map(variant=>s.buildScript({key,variant},'2026. 12. 10')));fs.writeFileSync('/tmp/routinepick-layout/all.json',JSON.stringify(all));fs.writeFileSync('/tmp/routinepick-layout/draft.json',JSON.stringify(s.buildScript({key:'kitchen',variant:2},'2026. 12. 10')))"
+          /usr/bin/python3 - <<'PY'
+          import importlib.util,json
+          spec=importlib.util.spec_from_file_location("render","scripts/render-short.py")
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          all=json.load(open('/tmp/routinepick-layout/all.json'))
+          for d in all:
+              try: m.validate(d)
+              except Exception as e: raise RuntimeError(d['contentId']) from e
+          print(json.dumps({'drafts':len(all),'scenes':len(all)*4,'layout':'pass'}))
+          d=json.load(open('/tmp/routinepick-layout/draft.json'))
+          for i,t in enumerate([0,2,5,10]):m.scene_image(d,i,t).save('/tmp/routinepick-layout/scene-%d.png'%i)
+          PY
+      - name: Render improved sample without publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 scripts/render-short.py /tmp/routinepick-layout/draft.json /tmp/routinepick-layout/sample.mp4 > /tmp/routinepick-layout/check.json
+          cat /tmp/routinepick-layout/check.json
+          ffmpeg -v error -xerror -i /tmp/routinepick-layout/sample.mp4 -f null -
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: routinepick-improved-short
+          path: |
+            /tmp/routinepick-layout/sample.mp4
+            /tmp/routinepick-layout/scene-*.png
+            /tmp/routinepick-layout/check.json
+          retention-days: 14
