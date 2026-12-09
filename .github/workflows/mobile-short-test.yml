@@ -1,0 +1,30 @@
+name: Mobile Shorts playback check
+on:
+  push:
+    branches: [routinepick-v2-analysis]
+    paths: ['scripts/test-mobile-short.js', '.github/workflows/mobile-short-test.yml', 'index.html']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: routinepick-mobile-smoke
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned browser test library
+        run: npm install --prefix /tmp/routinepick-test --ignore-scripts --no-audit --no-fund playwright@1.51.1
+      - name: Test playback on mobile browser profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8080 --bind 127.0.0.1 >/tmp/routinepick-http.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..10}; do
+            if curl -fsS http://127.0.0.1:8080/generated/latest-short.json >/dev/null; then break; fi
+            sleep 1
+          done
+          NODE_PATH=/tmp/routinepick-test/node_modules node scripts/test-mobile-short.js
