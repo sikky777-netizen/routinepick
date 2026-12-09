@@ -47,8 +47,16 @@ async function verifyCalculator(page){
    await page.locator('#today-short button').click();
    const heading=await page.locator('#compare').innerText();
    if(!heading.includes('주방세제')&&fs.readFileSync('generated/latest-short.json','utf8').includes('"key": "kitchen"'))throw Error('wrong comparison category');
+   const weeklyHome=await page.locator('#weekly-pickgrid h3').allTextContents();if(weeklyHome.length!==6)throw Error('weekly guide count');
    const homeCalc=await verifyCalculator(page);console.log(JSON.stringify({profile:name,page:'home',...homeCalc}));
    await page.goto('http://127.0.0.1:8080/admin.html',{waitUntil:'domcontentloaded'});
+   const weeklyAdmin=await page.locator('#plan-list button').evaluateAll(bs=>bs.map(b=>b.lastChild.textContent));if(JSON.stringify(weeklyHome)!==JSON.stringify(weeklyAdmin))throw Error('weekly plan mismatch '+JSON.stringify({weeklyHome,weeklyAdmin}));
+   const rotation=await page.evaluate(()=>{const a=RoutineWeekly.weeklyPlan(groups,new Date('2026-12-06T14:59:59Z')),b=RoutineWeekly.weeklyPlan(groups,new Date('2026-12-06T15:00:00Z')),c=RoutineWeekly.weeklyPlan(groups,new Date('2026-12-13T14:59:59Z'));return a.week!==b.week&&b.week===c.week&&b.picks.every((k,i)=>k!==a.picks[i])&&JSON.stringify(b.picks)===JSON.stringify(c.picks)});
+   if(!rotation)throw Error('KST week boundary');
+   let calls=0;await page.route('**/api/coupang-search',async route=>{calls++;const d=route.request().postDataJSON();if(d.limit!==10)throw Error('wrong weekly limit');return route.fulfill({json:{received:10,accepted:0,excluded:10,recommendations:[],checkedAt:new Date().toISOString()}})});
+   page.on('dialog',d=>d.accept());await page.locator('#token').fill('test-only');await page.locator('#weekly-run').click();await page.waitForFunction(()=>document.querySelector('#weekly-status').textContent.startsWith('완료'));if(calls!==6||await page.locator('#weekly-results section').count()!==6||await page.locator('#token').inputValue()!=='')throw Error('weekly batch failed');
+   await page.locator('#weekly-clear').click();if(await page.locator('#weekly-results section').count())throw Error('clear failed');
+   console.log(JSON.stringify({profile:name,weekly:'pass',apiCalls:calls,storage:'none',mock:true}));
    const adminCalc=await verifyCalculator(page);console.log(JSON.stringify({profile:name,page:'admin',...adminCalc}));
    if(errors.length)throw Error(name+' page errors '+errors.join('; '));
    console.log(JSON.stringify({profile:name,...before,playback:'pass',calculator:'pass'}));
