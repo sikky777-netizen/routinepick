@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');const {validateEvents,initial,applyBatch,report,dayKey,DAILY_BATCH_LIMIT}=require('../lib/analytics-core');
+const day=new Date('2026-12-09T15:00:00Z'),event=(event,key='kitchen',source='short',shortId='kitchen-v2')=>({event,key,source,shortId});
+assert.equal(dayKey(day),'2026-12-10');assert.equal(dayKey(new Date('2026-12-09T14:59:59Z')),'2026-12-09');
+const batch=validateEvents([event('page_view','','home',''),event('short_play'),event('compare_click'),event('compare_success'),event('affiliate_click'),event('affiliate_click')]);assert.equal(batch.length,5);
+for(const bad of [event('purchase'),event('page_view','bad'),event('short_play','kitchen','short','paper-v1'),{...event('compare_click'),ip:'123'},event('short_play','kitchen','short',''),event('compare_click','kitchen','unknown'),event('compare_click','__proto__','short','')])assert.throws(()=>validateEvents([bad]));
+let state=applyBatch(initial(),batch,day).state;const r=report(state,7,day);assert.equal(r.totals.affiliate_click,1);assert.equal(r.shorts['kitchen-v2'].short_play,1);assert.equal(r.categories.kitchen.compare_success,1);assert.equal(r.sources.home.page_view,1);assert.equal(r.totals.purchase,undefined);
+for(let i=1;i<DAILY_BATCH_LIMIT;i++)state=applyBatch(state,batch,day).state;assert.equal(applyBatch(state,batch,day).accepted,false);assert.equal(report(state,7,day).cappedDays.length,1);
+const later=new Date(day.getTime()+30*86400000);const next=applyBatch(state,batch,later);assert.equal(Object.keys(next.state.days).length,1);assert.equal(report(next.state,30,later).totals.page_view,1);
+console.log(JSON.stringify({analytics:'pass',dedup:'pass',invalidPayload:'pass',rolling30Days:'pass',dailyCap:DAILY_BATCH_LIMIT,kstBoundary:'pass',mock:true}));
