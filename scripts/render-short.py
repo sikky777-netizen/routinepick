@@ -79,15 +79,25 @@ def block(p,text,cy,width,height,color,start=54,min_size=30,max_lines=4):
     gap=size*1.35
     for j,line in enumerate(lines):
         p.text((CX,cy+(j-(len(lines)-1)/2)*gap),line,font=font(size),fill=color,anchor="mm")
+PALETTES={
+    "clean":("#315d47","#f8f6ed","#ddf3b1","#e6ebdc","#244533"),
+    "kitchen":("#75502c","#fff7eb","#ffe0a2","#f3e5ce","#55371d"),
+    "bath":("#24576c","#f1f8fa","#bdeaf5","#dcecf0","#193e50"),
+    "pet":("#695244","#fbf5ee","#f5d9b5","#eee1d4","#4e392e"),
+    "baby":("#6f506b","#fbf3f8","#f4d6ed","#f0dfec","#50394d"),
+    "beauty":("#654c78","#f8f3fc","#e8d9ff","#ebe0f3","#493557")}
+GROUPS={"clean":"laundry trash gloves dehumid lint","kitchen":"kitchen sponge wrap filter","bath":"paper toothpaste soap tissue","pet":"pet litter petbags","baby":"wipes baby drywipes","beauty":"beauty bodywash lotion handcream sunscreen"}
+KEY_GROUP={k:g for g,keys in GROUPS.items() for k in keys.split()}
 def scene_image(d,i,t=0):
-    dark=i>=2;fg=CREAM if dark else INK;accent=LIME if dark else GREEN
-    im=Image.new("RGB",(W,H),GREEN if dark else CREAM);p=ImageDraw.Draw(im)
+    theme,bg,highlight,panel,deep=PALETTES[KEY_GROUP[d["key"]]]
+    dark=i>=2;fg=bg if dark else INK;accent=highlight if dark else theme
+    im=Image.new("RGB",(W,H),theme if dark else bg);p=ImageDraw.Draw(im)
     rr=lambda rect,r,col:p.rounded_rectangle(rect,radius=r,fill=col)
     p.text((58,124),"routinepick.",font=font(34),fill=fg,anchor="lm")
     p.text((610,124),f"0{i+1} / 04",font=font(22),fill=accent,anchor="rm")
-    rr((58,166,622,177),5,"#52735e" if dark else "#dfe5d8")
+    rr((58,166,622,177),5,deep if dark else panel)
     rr((58,166,58+max(4,int(564*min(1,(t+0.1)/12))),177),5,accent)
-    rr((58,205,622,270),20,"#244533" if dark else "#e6ebdc")
+    rr((58,205,622,270),20,deep if dark else panel)
     block(p,NAMES[d["key"]],237,520,50,accent,32,24,1)
     sc=d["scenes"][i]
     if i==0:
@@ -96,18 +106,21 @@ def scene_image(d,i,t=0):
         art(p,TYPES[d["key"]],730+int(8*math.sin(t*2.2)))
         block(p,"구매 전에 꼭 확인하세요",905,540,70,accent,28,24,2)
     elif i in (1,2):
-        rr((58,325,622,775),28,"#224533" if dark else "#e6ebdc")
+        rr((58,325,622,775),28,deep if dark else panel)
         p.text((CX,380),"비교 기준" if i==1 else "핵심 체크",font=font(27),fill=accent,anchor="mm")
         block(p,sc["caption"],555,490,280,accent if dark else fg,54,32,4)
         block(p,"같은 조건에서 비교하세요",867,535,90,fg,30,24,2)
     else:
-        block(p,"상품 비교는",410,550,110,LIME,52,38,2)
-        rr((58,500,622,665),30,LIME)
+        block(p,"상품 비교는",410,550,110,highlight,52,38,2)
+        rr((58,500,622,665),30,highlight)
         block(p,"루틴픽에서",570,520,100,INK,57,38,2)
-        block(p,"routinepick.com",752,540,100,CREAM,44,30,1)
-        block(p,"영상 관련 상품의 단가를 확인하세요",865,535,100,CREAM,29,24,2)
-    rr((58,962,622,1054),16,"#244533" if dark else "#e7eadf")
+        block(p,"routinepick.com",752,540,100,bg,44,30,1)
+        block(p,"영상 관련 상품의 단가를 확인하세요",865,535,100,bg,29,24,2)
+    rr((58,962,622,1054),16,deep if dark else panel)
     block(p,d["disclosure"],1008,520,78,fg,22,17,2)
+    scene_progress=max(0,min(1,(t-sc['start'])/(sc['end']-sc['start'])))
+    rr((58,940,622,945),2,deep if dark else panel)
+    rr((58,940,58+max(4,int(564*scene_progress)),945),2,accent)
     return im
 def validate(d):
     if d.get("key") not in TYPES or d.get("duration")!=12 or [(x["start"],x["end"]) for x in d["scenes"]]!=[(0,2),(2,5),(5,10),(10,12)] or not d.get("disclosure"):raise ValueError("invalid draft")
@@ -132,5 +145,5 @@ def main():
     info=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(out)]))
     v=[s for s in info["streams"] if s["codec_type"]=="video"]
     if len(v)!=1 or v[0]["codec_name"]!="h264" or (v[0]["width"],v[0]["height"])!=(W,H) or abs(float(info["format"]["duration"])-12)>0.15 or int(info["format"]["size"])>5_000_000:raise ValueError("output validation failed")
-    print(json.dumps({"key":d["key"],"date":d["date"],"duration":float(info["format"]["duration"]),"width":W,"height":H,"bytes":int(info["format"]["size"]),"audio":False,"status":"technical-pass","layout":"safe-area-v2","renderFps":30},ensure_ascii=False))
+    print(json.dumps({"key":d["key"],"date":d["date"],"duration":float(info["format"]["duration"]),"width":W,"height":H,"bytes":int(info["format"]["size"]),"audio":False,"status":"technical-pass","layout":"safe-area-v3","renderFps":30},ensure_ascii=False))
 if __name__=="__main__":main()
