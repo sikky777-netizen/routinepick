@@ -1,16 +1,10 @@
 'use strict';
 const {selectTopic,buildScript,availableVariants}=require('../shorts-engine.js');
+const weekly=require('../weekly-plan');
 const {seasonalScore,trendScore,fetchTrends}=require('./shorts-trends.js');
 const groups=[{"id":"clean","label":"세탁·청소","icon":"🧹","keys":["laundry","trash","gloves","dehumid","lint"]},{"id":"kitchen","label":"주방·생활","icon":"🍽","keys":["kitchen","sponge","wrap","filter"]},{"id":"bath","label":"욕실·위생","icon":"🛁","keys":["paper","toothpaste","soap","tissue"]},{"id":"pet","label":"반려동물","icon":"🐾","keys":["pet","litter","petbags"]},{"id":"baby","label":"육아용품","icon":"🍼","keys":["wipes","baby","drywipes"]},{"id":"beauty","label":"뷰티·케어","icon":"🧴","keys":["beauty","bodywash","lotion","handcream","sunscreen"]}];
 const seasonal={"spring":{"clean":["gloves","lint"],"beauty":["sunscreen"]},"summer":{"clean":["dehumid"],"beauty":["sunscreen","bodywash"]},"autumn":{"clean":["laundry","lint"],"beauty":["lotion"]},"winter":{"clean":["laundry","gloves"],"beauty":["handcream","lotion"]}};
-function rotation(date=new Date()){
- const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
- const day=Math.floor(Date.UTC(parts.year,parts.month-1,parts.day)/86400000),month=parts.month;
- const season=month>=3&&month<=5?'spring':month>=6&&month<=8?'summer':month>=9&&month<=11?'autumn':'winter';
- const names={spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'};
- const picks=groups.map((g,i)=>{const priority=seasonal[season]?.[g.id]||[];const normal=g.keys.filter(k=>!priority.includes(k));const ordered=priority.length?[...priority,...normal,...priority]:g.keys;return ordered[(day+i*3)%ordered.length]});
- return {day,date:parts.year+'. '+month+'. '+parts.day,season:names[season],picks};
-}
+function rotation(date=new Date()){return weekly.dailyPlan(groups,date)}
 
 const fs=require('node:fs'),crypto=require('node:crypto');
 const ledgerPath=process.env.SHORTS_HISTORY||'generated/shorts-history.json';
@@ -18,8 +12,8 @@ function normalized(v){return String(v).normalize('NFKC').replace(/\d+(?:[.,]\d+
 function fingerprint(d){return crypto.createHash('sha256').update(d.scenes.slice(1,3).map(s=>normalized(s.caption)+'|'+normalized(s.voice)).join('\n')).digest('hex')}
 function history(){const h=JSON.parse(fs.readFileSync(ledgerPath,'utf8'));if(h.version!==1||!Array.isArray(h.entries)||!Array.isArray(h.reservedIds))throw Error('invalid history; fail closed');for(const e of h.entries)if(!e.date||!e.contentId||!e.fingerprint)throw Error('invalid history entry');return h}
 function choose(now,h,trend={mode:'seasonal-only',scores:{}}){const r=selectTopic(rotation,now);if(h.entries.some(e=>e.date===r.date))return {skip:true,reason:'already generated today',date:r.date};const used=new Set([...h.reservedIds,...h.entries.map(e=>e.contentId)]),hashes=new Set(h.entries.map(e=>e.fingerprint));for(const id of h.reservedIds){const m=id.match(/^([a-z]+)-v(\d+)$/);if(m){const d=buildScript({key:m[1],variant:Number(m[2])},r.date);if(d)hashes.add(fingerprint(d))}}
-const recent=new Set(h.entries.slice(-7).map(e=>e.key)),season=rotation(now).season,options=[];
-for(const t of r.candidates){for(const variant of availableVariants(t.key)){const d=buildScript({key:t.key,variant},r.date);if(!d)continue;const fp=fingerprint(d);if(used.has(d.contentId)||hashes.has(fp))continue;const relevance=seasonalScore(d,season);if(relevance<0)continue;const growth=Number(trend.scores?.[t.key]||0);options.push({...d,fingerprint:fp,rankScore:t.score+relevance-(recent.has(t.key)?25:0)+(Number.isFinite(growth)?Math.max(-10,Math.min(10,growth)):0),planningMode:trend.mode||'seasonal-only'})}}
+const recent=new Set(h.entries.slice(-7).map(e=>e.key)),season=rotation(now).season,options=[],priority=weekly.interestPlan(groups,now,trend.interestReport||null);
+for(const t of r.candidates){for(const variant of availableVariants(t.key)){const d=buildScript({key:t.key,variant},r.date);if(!d)continue;const fp=fingerprint(d);if(used.has(d.contentId)||hashes.has(fp))continue;const relevance=seasonalScore(d,season);if(relevance<0)continue;const growth=Number(trend.scores?.[t.key]||0);options.push({...d,fingerprint:fp,rankScore:t.score+relevance+Math.min(8,Math.round((priority.rows.find(x=>x.key===t.key)?.base||0)/3))+(priority.boosts[t.key]||0)-(recent.has(t.key)?25:0)+(Number.isFinite(growth)?Math.max(-10,Math.min(10,growth)):0),planningMode:priority.mode==='interest-assisted'?'interest-assisted':(trend.mode||'seasonal-only')})}}
 options.sort((a,b)=>b.rankScore-a.rankScore||a.variant-b.variant||a.key.localeCompare(b.key));
 if(options.length)return options[0];
 return {skip:true,reason:'no unused approved angle in today candidates',date:r.date}}
