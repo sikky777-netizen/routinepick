@@ -4,6 +4,8 @@ const {weeklyKeyword}=require('../lib/weekly-public');
 const {analyzeProduct,recommendProducts,filterProducts} = require('../lib/product-analysis');
 module.exports = async function(req,res) {
   res.setHeader('Cache-Control','no-store');
+ if(req.method==='GET')return res.status(200).json({ok:true,beta:true,configured:false,enabled:false,automaticPublishing:false});
+ return res.status(503).json({error:'개발용 베타: 실제 외부 API 연결 및 수익 기능은 비활성화되어 있습니다.',beta:true});
   if(req.method === 'GET') return res.status(200).json({ok:true,version:'recommendation-v9',publicLimit:PUBLIC_LIMIT,quotaConfigured:!!process.env.BLOB_READ_WRITE_TOKEN,quotaLimit:LIMIT,quotaWindowMinutes:61,policy:'exact-name-pack-candidates',weeklyPublishing:'on-demand',productStorage:false});
   if(req.method !== 'POST') return res.status(405).json({error:'POST 요청만 가능합니다.'});
   let body=req.body; if(typeof body==='string'){try{body=JSON.parse(body)}catch{return res.status(400).json({error:'잘못된 JSON 요청'})}}
