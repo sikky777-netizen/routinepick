@@ -93,7 +93,7 @@ def scene_image(d,i,t=0):
     dark=i>=2;fg=bg if dark else INK;accent=highlight if dark else theme
     im=Image.new("RGB",(W,H),theme if dark else bg);p=ImageDraw.Draw(im)
     rr=lambda rect,r,col:p.rounded_rectangle(rect,radius=r,fill=col)
-    p.text((58,124),"routinepick.",font=font(34),fill=fg,anchor="lm")
+    p.text((58,124),"routinepick",font=font(34),fill=fg,anchor="lm")
     p.text((610,124),f"0{i+1} / 04",font=font(22),fill=accent,anchor="rm")
     rr((58,166,622,177),5,deep if dark else panel)
     rr((58,166,58+max(4,int(564*min(1,(t+0.1)/12))),177),5,accent)
@@ -107,14 +107,14 @@ def scene_image(d,i,t=0):
         block(p,"구매 전에 꼭 확인하세요",905,540,70,accent,28,24,2)
     elif i in (1,2):
         rr((58,325,622,775),28,deep if dark else panel)
-        p.text((CX,380),"비교 기준" if i==1 else "핵심 체크",font=font(27),fill=accent,anchor="mm")
+        p.text((CX,380),"비교 기준" if i==1 else "확인 사항",font=font(27),fill=accent,anchor="mm")
         block(p,sc["caption"],555,490,280,accent if dark else fg,54,32,4)
         block(p,"같은 조건에서 비교하세요",867,535,90,fg,30,24,2)
     else:
         block(p,"상품 비교는",410,550,110,highlight,52,38,2)
         rr((58,500,622,665),30,highlight)
         block(p,"루틴픽에서",570,520,100,INK,57,38,2)
-        block(p,"routinepick.com",752,540,100,bg,44,30,1)
+        block(p,"routinepickcom",752,540,100,bg,44,30,1)
         block(p,"영상 관련 상품의 단가를 확인하세요",865,535,100,bg,29,24,2)
     rr((58,962,622,1054),16,deep if dark else panel)
     block(p,d["disclosure"],1008,520,78,fg,22,17,2)
