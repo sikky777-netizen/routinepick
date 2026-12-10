@@ -12,14 +12,14 @@
  }
  function ceilRatio(a,b){const r=a/b,n=Math.round(r);return Math.abs(r-n)<=1e-10*Math.max(1,r)?n:Math.ceil(r)}
  function build(categories,budget,maxStock=3){
-  if(!Array.isArray(categories)||categories.length>24||!money(budget)||![1,2,3,6,12].includes(maxStock)||new Set(categories.map(x=>x.key)).size!==categories.length)return {status:'invalid',rows:[]};
+  if(!Array.isArray(categories)||categories.length>24||!money(budget)||![1,2,3,6,12].includes(maxStock)||categories.some(x=>!x||typeof x.key!=='string')||new Set(categories.map(x=>x.key)).size!==categories.length)return {status:'invalid',rows:[]};
   const rows=[];
   for(const c of categories){
    if(!c||typeof c.key!=='string'||!quantity(c.usage)||!quantity(c.stock)||!Array.isArray(c.options)||c.options.length>3||!money(c.shipping)||!c.options.every(o=>o&&quantity(o.qty)&&o.qty>0&&money(o.price)&&o.price>0))return {status:'invalid',rows:[]};
    const shortage=Math.max(0,c.usage-c.stock),days=c.usage>0?c.stock/c.usage*30:null;
    const row={key:c.key,priority:c.priority===true,usage:c.usage,stock:c.stock,days,shortage,candidate:null,reference:null,status:shortage===0?'enough':'no-fit'};
    if(shortage>0){
-    const options=c.options.filter(o=>o.qty<=c.usage*maxStock+1e-9).map((o,i)=>{const packs=ceilRatio(shortage,o.qty);return {...o,packs,total:(o.price+c.shipping)*packs,leftover:Math.max(0,c.stock+packs*o.qty-c.usage)}}).filter(o=>Number.isSafeInteger(o.total)&&o.total>=0&&o.total<=1000000000);
+    const options=c.options.filter(o=>o.qty<=c.usage*maxStock+1e-9).map((o,i)=>{const packs=Math.max(1,ceilRatio(shortage,o.qty));return {...o,packs,total:(o.price+c.shipping)*packs,leftover:Math.max(0,c.stock+packs*o.qty-c.usage)}}).filter(o=>Number.isSafeInteger(o.total)&&o.total>=0&&o.total<=1000000000);
     options.sort((a,b)=>a.total-b.total||a.leftover-b.leftover||a.qty-b.qty);
     if(options.length){row.candidate=options[0];row.reference=options[options.length-1];row.status='pending'}
    }
