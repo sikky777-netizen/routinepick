@@ -96,7 +96,7 @@ def scene_image(d,i,t=0):
     p.text((58,124),"routinepick",font=font(34),fill=fg,anchor="lm")
     p.text((610,124),f"0{i+1} / 04",font=font(22),fill=accent,anchor="rm")
     rr((58,166,622,177),5,deep if dark else panel)
-    rr((58,166,58+max(4,int(564*min(1,(t+0.1)/12))),177),5,accent)
+    rr((58,166,58+max(4,int(564*min(1,(t+0.1)/d["duration"]))),177),5,accent)
     rr((58,205,622,270),20,deep if dark else panel)
     block(p,NAMES[d["key"]],237,520,50,accent,32,24,1)
     sc=d["scenes"][i]

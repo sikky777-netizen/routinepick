@@ -18,6 +18,16 @@ options.sort((a,b)=>b.rankScore-a.rankScore||a.variant-b.variant||a.key.localeCo
 if(options.length)return options[0];
 return {skip:true,reason:'no unused approved angle in today candidates',date:r.date}}
 async function main(){const [mode='select',arg]=process.argv.slice(2),h=history();if(mode==='select'){const now=arg?new Date(arg+'T12:00:00+09:00'):new Date();if(!Number.isFinite(now.getTime()))throw Error('invalid date');const rt=rotation(now);const trend=h.entries.some(e=>e.date===rt.date)?{mode:'seasonal-only',scores:{}}:await fetchTrends(rt.picks,rt.day);console.log(JSON.stringify(choose(now,h,trend),null,2))}
+else if(mode==='recover'){
+ const selected=JSON.parse(fs.readFileSync(arg,'utf8'));
+ const e=h.entries.find(e=>e.date===selected.date);
+ const live=JSON.parse(fs.readFileSync('generated/latest-short.json','utf8'));
+ if(!selected.skip||!e||(live.audio===true&&live.date===e.date&&live.contentId===e.contentId)){console.log(JSON.stringify(selected));return;}
+ const m=/^([a-z]+)-v(\d+)$/.exec(e.contentId);
+ const d=m&&buildScript({key:m[1],variant:Number(m[2])},e.date);
+ if(!d||fingerprint(d)!==e.fingerprint)throw Error('existing draft does not match recorded fingerprint');
+ console.log(JSON.stringify({...d,fingerprint:e.fingerprint,recovered:true}));
+}
 else if(mode==='record'){const d=JSON.parse(fs.readFileSync(arg,'utf8'));if(d.skip||!d.contentId||d.fingerprint!==fingerprint(d)||h.entries.some(e=>e.date===d.date||e.contentId===d.contentId||e.fingerprint===d.fingerprint)||h.reservedIds.includes(d.contentId))throw Error('duplicate or invalid draft');const expected=buildScript({key:d.key,variant:d.variant},d.date);if(!expected||expected.contentId!==d.contentId||fingerprint(expected)!==d.fingerprint)throw Error('draft mismatch');h.entries.push({date:d.date,key:d.key,contentId:d.contentId,fingerprint:d.fingerprint,title:d.title,angle:d.angle||null,planningMode:d.planningMode||'seasonal-only',runId:process.env.GITHUB_RUN_ID||null,status:'rendered-not-published'});fs.writeFileSync(ledgerPath,JSON.stringify(h,null,2)+'\n')}
 else if(mode==='test'){if(trendScore({data:Array.from({length:14},(_,i)=>({ratio:i<7?20:30}))})!==10||trendScore({data:[]})!==null||seasonalScore({key:'handcream',angle:'겨울외출'},'겨울')<=seasonalScore({key:'handcream',angle:'겨울외출'},'여름'))throw Error('trend or season test failed');const sim=JSON.parse(JSON.stringify(h));let made=0,skipped=0;for(let i=0;i<366;i++){const d=choose(new Date(Date.UTC(2026,0,1+i,3)),sim);if(d.skip){skipped++;continue}if(sim.entries.some(e=>e.contentId===d.contentId||e.fingerprint===d.fingerprint||e.date===d.date))throw Error('duplicate');sim.entries.push({date:d.date,contentId:d.contentId,fingerprint:d.fingerprint});if(!choose(new Date(Date.UTC(2026,0,1+i,3)),sim).skip)throw Error('same day repeated');made++}console.log(JSON.stringify({made,skipped,days:366,duplicates:0,availableConcepts:groups.flatMap(g=>g.keys).reduce((n,k)=>n+availableVariants(k).length,0)}))}else throw Error('unknown mode')}
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});

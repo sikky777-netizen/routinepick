@@ -1,4 +1,4 @@
-name: Daily Shorts draft
+name: RoutinePick voiced Shorts preview
 on:
   push:
     branches: [routinepick-v2-analysis]
@@ -8,79 +8,66 @@ on:
     - cron: '10 21 * * *'
 permissions:
   contents: write
-  actions: read
+  id-token: write
 concurrency:
   group: routinepick-daily-short-draft
   cancel-in-progress: false
 jobs:
   render:
+    if: github.repository == 'sikky777-netizen/routinepick' && (github.ref == 'refs/heads/routinepick-v2-analysis' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: routinepick-v2-analysis
+      - name: Validate voice connection settings
+        env:
+          RP_SHORTS_WIF_PROVIDER: ${{ vars.RP_SHORTS_WIF_PROVIDER }}
+          RP_SHORTS_TTS_SERVICE_ACCOUNT: ${{ vars.RP_SHORTS_TTS_SERVICE_ACCOUNT }}
+          RP_SHORTS_GCP_PROJECT: ${{ vars.RP_SHORTS_GCP_PROJECT }}
+        run: |
+          if [ -z "$RP_SHORTS_WIF_PROVIDER" ] || [ -z "$RP_SHORTS_TTS_SERVICE_ACCOUNT" ] || [ -z "$RP_SHORTS_GCP_PROJECT" ]; then
+            echo "::error::Google voice setup is missing: see docs/shorts-autovoice.md. No audio was generated and the existing preview was not changed."
+            exit 1
+          fi
       - name: Install rendering dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg fonts-noto-cjk python3-pil
       - name: Verify no-repeat policy
         run: node scripts/daily-short.js test
-      - name: Generate and validate a fresh draft
-        id: render
+      - name: Select, narrate, verify and publish to preview only
         env:
+          RP_SHORTS_WIF_PROVIDER: ${{ vars.RP_SHORTS_WIF_PROVIDER }}
+          RP_SHORTS_TTS_SERVICE_ACCOUNT: ${{ vars.RP_SHORTS_TTS_SERVICE_ACCOUNT }}
+          RP_SHORTS_GCP_PROJECT: ${{ vars.RP_SHORTS_GCP_PROJECT }}
           NAVER_TREND_ENABLED: ${{ vars.NAVER_TREND_ENABLED }}
           NAVER_HUB_CLIENT_ID: ${{ secrets.NAVER_HUB_CLIENT_ID }}
           NAVER_HUB_CLIENT_SECRET: ${{ secrets.NAVER_HUB_CLIENT_SECRET }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/routinepick-short
-          node scripts/daily-short.js select > /tmp/routinepick-short/draft.json
-          if node -e "if(!require('/tmp/routinepick-short/draft.json').skip)process.exit(1)"; then
-            cat /tmp/routinepick-short/draft.json
-            echo 'created=false' >> "$GITHUB_OUTPUT"
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          node scripts/daily-short.js select > "$dir/draft.json"
+          if node -e 'process.exit(require(process.argv[1]).skip?0:1)' "$dir/draft.json"; then
+            node scripts/daily-short.js recover "$dir/draft.json" > "$dir/recovered.json"
+            mv "$dir/recovered.json" "$dir/draft.json"
+          fi
+          if node -e 'process.exit(require(process.argv[1]).skip?0:1)' "$dir/draft.json"; then
+            cat "$dir/draft.json"
             exit 0
           fi
-          /usr/bin/python3 scripts/render-short.py /tmp/routinepick-short/draft.json /tmp/routinepick-short/short.mp4 > /tmp/routinepick-short/check.json
-          cat /tmp/routinepick-short/check.json
-          node scripts/daily-short.js record /tmp/routinepick-short/draft.json
-          git config user.name 'routinepick-shorts[bot]'
-          git config user.email 'routinepick-shorts[bot]@users.noreply.github.com'
-          git add generated/shorts-history.json
-          git commit -m 'Record unique daily draft (not published)'
-          git push origin HEAD:routinepick-v2-analysis
-          echo 'created=true' >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: steps.render.outputs.created == 'true'
-        with:
-          name: routinepick-short-draft
-          path: /tmp/routinepick-short/
-          retention-days: 30
-          if-no-files-found: error
-      - name: Recover today's existing draft without rendering again
-        if: steps.render.outputs.created != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          run_id="$(node -e "const d=require('/tmp/routinepick-short/draft.json');const h=require('./generated/shorts-history.json');const e=h.entries.find(x=>x.date===d.date);if(e&&/^\\d+$/.test(e.runId))console.log(e.runId)")"
-          if [ -z "$run_id" ]; then
-            echo 'No new editorial angle; preserving the last published video'
-            exit 0
+          node scripts/shorts-google-voice.js "$dir/draft.json" "$dir/voice"
+          /usr/bin/python3 scripts/render-voiced-short.py "$dir/draft.json" "$dir/voice" "$dir/short.mp4" > "$dir/check.json"
+          if ! node -e 'process.exit(require(process.argv[1]).recovered?0:1)' "$dir/draft.json"; then
+            node scripts/daily-short.js record "$dir/draft.json"
           fi
-          rm /tmp/routinepick-short/draft.json
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name routinepick-short-draft --dir /tmp/routinepick-short
-      - name: Publish technically verified video to preview branch only
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -f /tmp/routinepick-short/short.mp4 ]; then exit 0; fi
-          node scripts/publish-preview-short.js /tmp/routinepick-short
+          node scripts/publish-preview-short.js "$dir"
           git config user.name 'routinepick-shorts[bot]'
           git config user.email 'routinepick-shorts[bot]@users.noreply.github.com'
-          git add generated/latest-short.json generated/latest-short.b64
+          git add generated/shorts-history.json generated/latest-short.json generated/latest-short.b64
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Publish verified silent short to preview branch'
+          git commit -m 'Publish verified voiced short to preview branch'
           git push origin HEAD:routinepick-v2-analysis
