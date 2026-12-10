@@ -114,7 +114,7 @@ def scene_image(d,i,t=0):
         block(p,"상품 비교는",410,550,110,highlight,52,38,2)
         rr((58,500,622,665),30,highlight)
         block(p,"루틴픽에서",570,520,100,INK,57,38,2)
-        block(p,"routinepickcom",752,540,100,bg,44,30,1)
+        block(p,"routinepick.com",752,540,100,bg,44,30,1)
         block(p,"영상 관련 상품의 단가를 확인하세요",865,535,100,bg,29,24,2)
     rr((58,962,622,1054),16,deep if dark else panel)
     block(p,d["disclosure"],1008,520,78,fg,22,17,2)
