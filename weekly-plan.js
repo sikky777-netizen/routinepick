@@ -36,7 +36,7 @@ function interestPlan(groups,date=new Date(),report=null){
  for(const k of all){const src=report?.categories?.[k]||{};let n=0,score=0;for(const [e,weight] of Object.entries(weights)){const v=src[e]??0;if(!Number.isSafeInteger(v)||v<0||v>1000000){valid=false;continue}n+=v;score+=v*weight}counts[k]=n;scores[k]=score;total+=n}
  const today=calendar(date).day,dayISO=d=>new Date(d*DAY).toISOString().slice(0,10);
  const series=Array.isArray(report?.series)?report.series:[],days=new Set(series.map(x=>x?.date).filter(d=>typeof d==='string'&&d>=dayISO(today-29)&&d<=dayISO(today)));
- const eligible=!!report&&valid&&[7,30].includes(report.days)&&report.end===dayISO(today)&&days.size>=3&&total>=30&&Array.isArray(report.cappedDays)&&report.cappedDays.length===0;
+ const eligible=!!report&&valid&&[7,30].includes(report.days)&&[dayISO(today),dayISO(today-1)].includes(report.end)&&days.size>=3&&total>=30&&Array.isArray(report.cappedDays)&&report.cappedDays.length===0;
  const boosts={};for(const k of all)boosts[k]=eligible&&counts[k]>=5?Math.min(8,Math.round(8*scores[k]/Math.max(1,...Object.values(scores)))):0;
  const rows=w.picks.map((k,i)=>({key:k,group:groups[i].id,base:w.reasons[k].score,boost:boosts[k],actions:eligible?counts[k]:null,score:w.reasons[k].score+boosts[k],reason:w.reasons[k].text})).sort((a,b)=>b.score-a.score||a.key.localeCompare(b.key));
  return {mode:eligible?'interest-assisted':'seasonal-only',rows,boosts,actions:eligible?total:null,notice:eligible?'집계된 관심 이벤트를 제한적으로 반영 · 실제 구매·판매량 아님':'관심 데이터 미연결·표본 부족·상한 도달 또는 오래된 집계 · 계절·추천 순환만 적용'};
