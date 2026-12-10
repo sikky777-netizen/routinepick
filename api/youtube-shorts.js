@@ -17,6 +17,8 @@ async function lock(c,m){
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
+ if(req.method==='GET')return res.status(200).json({ok:true,beta:true,configured:false,enabled:false,automaticPublishing:false});
+ return res.status(503).json({error:'개발용 베타: 실제 외부 API 연결 및 수익 기능은 비활성화되어 있습니다.',beta:true});
  const c=cfg();
  if(req.method==='GET')return res.status(200).json({ok:true,configured:configured(c),privacy:'private-only',automaticPublishing:false});
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
