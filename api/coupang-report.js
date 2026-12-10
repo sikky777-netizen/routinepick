@@ -5,6 +5,8 @@ const {reserveReport,LIMIT}=require('../lib/search-quota');
 const auth=req=>{const expected=process.env.ROUTINEPICK_ADMIN_TOKEN||'',provided=String(req.headers['x-routinepick-admin-token']||'');return !!expected&&!!provided&&crypto.timingSafeEqual(crypto.createHash('sha256').update(expected).digest(),crypto.createHash('sha256').update(provided).digest())};
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
+ if(req.method==='GET')return res.status(200).json({ok:true,beta:true,configured:false,enabled:false,automaticPublishing:false});
+ return res.status(503).json({error:'개발용 베타: 실제 외부 API 연결 및 수익 기능은 비활성화되어 있습니다.',beta:true});
  if(req.method==='GET')return res.status(200).json({ok:true,version:'commission-report-v1',configured:!!(process.env.COUPANG_ACCESS_KEY&&process.env.COUPANG_SECRET_KEY&&process.env.BLOB_READ_WRITE_TOKEN),quotaLimit:LIMIT,quotaWindowMinutes:61});
  if(req.method!=='POST')return res.status(405).json({error:'POST 요청만 가능합니다.'});
  if(!auth(req))return res.status(401).json({error:'관리자 인증이 필요합니다.'});
