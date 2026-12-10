@@ -2,7 +2,7 @@ name: Mobile Shorts playback check
 on:
   push:
     branches: [routinepick-v2-analysis]
-    paths: ['scripts/test-mobile-short.js', '.github/workflows/mobile-short-test.yml', 'index.html', 'admin.html', 'lib/product-analysis.js', 'scripts/test-product-analysis.js', 'lib/search-quota.js', 'scripts/test-search-quota.js', 'api/coupang-search.js', 'package.json', 'analytics-client.js', 'lib/analytics-core.js', 'api/analytics.js', 'scripts/test-analytics.js', 'lib/coupang-report.js', 'api/coupang-report.js', 'scripts/test-coupang-report.js', 'lib/youtube-shorts.js', 'api/youtube-shorts.js', 'scripts/test-youtube-shorts.js', 'vercel.json', 'purchase-planner.js', 'scripts/test-purchase-planner.js', 'household-planner.js', 'scripts/test-household-planner.js']
+    paths: ['scripts/test-mobile-short.js', '.github/workflows/mobile-short-test.yml', 'index.html', 'admin.html', 'lib/product-analysis.js', 'scripts/test-product-analysis.js', 'lib/search-quota.js', 'scripts/test-search-quota.js', 'api/coupang-search.js', 'package.json', 'analytics-client.js', 'lib/analytics-core.js', 'api/analytics.js', 'scripts/test-analytics.js', 'lib/coupang-report.js', 'api/coupang-report.js', 'scripts/test-coupang-report.js', 'lib/youtube-shorts.js', 'api/youtube-shorts.js', 'scripts/test-youtube-shorts.js', 'vercel.json', 'purchase-planner.js', 'scripts/test-purchase-planner.js', 'household-planner.js', 'scripts/test-household-planner.js', 'weekly-plan.js', 'lib/weekly-public.js', 'scripts/daily-short.js', 'scripts/test-weekly-plan.js']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,10 @@ jobs:
         run: node scripts/test-purchase-planner.js
       - name: Test household planning
         run: node scripts/test-household-planner.js
+      - name: Test seasonal and interest planning
+        run: node scripts/test-weekly-plan.js
+      - name: Test daily Shorts duplicate prevention
+        run: node scripts/daily-short.js test
       - name: Test shared search quota
         run: node scripts/test-search-quota.js
       - name: Test anonymous analytics aggregates
