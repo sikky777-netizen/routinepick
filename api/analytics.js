@@ -1,6 +1,8 @@
 'use strict';
 const {validateEvents,initial,applyBatch,report}=require('../lib/analytics-core');
 const crypto=require('node:crypto');
+const {choose}=require('../scripts/daily-short');
+const ledger=require('../generated/shorts-history.json');
 const PATH='routinepick-analytics/rolling-v1.json';
 const token=()=>process.env.ROUTINEPICK_ANALYTICS_BLOB_TOKEN||'';
 const enabled=()=>process.env.ROUTINEPICK_ANALYTICS_ENABLED==='1'&&!!token();
@@ -27,7 +29,7 @@ module.exports=async(req,res)=>{
  if(body.action==='report'){
   if(!auth(req))return res.status(401).json({error:'관리자 인증 필요'});
   if(!enabled())return res.status(200).json({enabled:false,report:null,message:'집계 저장소 및 활성화 설정 대기'});
-  try{const blob=await import('@vercel/blob'),current=await read(blob);return res.status(200).json({enabled:true,report:report(current?.state||initial(),body.days===30?30:7),source:'first-party events',purchases:null,revenue:null})}catch{return res.status(503).json({error:'집계 저장소 조회 실패'})}
+  try{const blob=await import('@vercel/blob'),current=await read(blob);const now=new Date(),stats=report(current?.state||initial(),body.days===30?30:7,now);let planningDraft=null;try{const d=choose(now,ledger,{mode:'seasonal-only',scores:{},interestReport:stats});const next=d.skip?choose(new Date(now.getTime()+86400000),ledger,{mode:'seasonal-only',scores:{},interestReport:stats}):d;if(!next.skip)planningDraft={date:next.date,key:next.key,title:next.title,planningMode:next.planningMode,previewOnly:true}}catch{}return res.status(200).json({enabled:true,report:stats,planningDraft,source:'first-party events',purchases:null,revenue:null})}catch{return res.status(503).json({error:'집계 저장소 조회 실패'})}
  }
  if(body.action!=='collect')return res.status(400).json({error:'invalid action'});
  if(!enabled())return res.status(200).json({accepted:false,reason:'disabled'});
