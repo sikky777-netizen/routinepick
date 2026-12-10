@@ -23,3 +23,46 @@ assert.equal(comparisonKey(mk('h','주방세제 500ml 3개',9900)),null);
 const combined=recommendProducts([mk('i','루틴 예시 주방세제 500ml 1개',4000),mk('j','루틴 예시 주방세제 500ml 3개',6000)]);
 assert.equal(combined.length,2);assert.equal(combined[0].roles.length,2);
 console.log(JSON.stringify({ranking:'pass',maxPerCategory:3,ambiguousExcluded:true,sameNameAndPack:true,distinctRoles:true,detailVerification:'pending'}));
+
+
+// Regression tests for conflicting unit tokens, roll multipacks and unverifiable identities.
+const accuracyCases=[
+ ['kitchen','루틴 주방세제 500ml 2개 3롤',null],
+ ['kitchen','루틴 주방세제 500ml 1개 3개입',null],
+ ['kitchen','루틴 주방세제 500ml 1,2개',null],
+ ['kitchen','루틴 주방세제 500ml 2개 3매',null],
+ ['kitchen','루틴 주방세제 500ml 2개 3m',null],
+ ['kitchen','루틴 주방세제 500ml 2개 3봉',null],
+ ['kitchen','루틴 주방세제 500ml 2개 0매',null],
+ ['kitchen','루틴 주방세제 500ml 2개입 1팩',10],
+ ['kitchen','루틴 주방세제 500ml, 2개',10],
+ ['kitchen','루틴 주방세제 1,500ml 2개',30],
+ ['kitchen','루틴 주방세제 1.5L 2개',30],
+ ['wipes','루틴 물티슈 80매 10롤',null],
+ ['petbags','루틴 배변봉투 15매 8롤',120],
+ ['petbags','루틴 배변봉투 15매 × 8롤',120],
+ ['petbags','루틴 배변봉투 15매 8롤 2팩',null],
+ ['lint','루틴 돌돌이 리필 60매 3롤',180],
+ ['trash','루틴 쓰레기봉투 20매 4롤',80],
+ ['gloves','루틴 고무장갑 3켤레 2매',null],
+ ['paper','루틴 두루마리 화장지 30m 30롤 2장',null],
+ ['sponge','루틴 수세미 5개 2롤',null],
+ ['beauty','루틴 샴푸 500ml 2개 50g',null],
+ ['wrap','루틴 주방 랩 50m 2개 3매',null]
+];
+for(const [key,name,qty] of accuracyCases){const p=analyzeProduct(name,9900);assert.equal(p.status,qty===null?'review':'candidate',name);assert.equal(p.quantity,qty,name);if(qty!==null){assert.equal(p.category,key,name);assert.equal(p.unitPrice,Math.round(9900/qty*100)/100,name)}}
+for(const p of [true,false,null,{},[],['9900'],'9e3','9,900',''])assert.equal(analyzeProduct('주방세제 500ml 2개',p).status,'review');
+const rollRows=[mk('r1','루틴 예시 배변봉투 15매 8롤',12000),mk('r2','루틴 예시 배변봉투 15장 × 4롤',7200)];
+assert.equal(rollRows[0].analysis.quantity,120);
+assert.equal(rollRows[0].analysis.unitPrice,100);
+assert.equal(rollRows[1].analysis.quantity,60);
+assert.equal(comparisonKey(rollRows[0]),comparisonKey(rollRows[1]));
+assert.equal(recommendProducts(rollRows).length,2);
+assert.equal(comparisonKey(mk('generic','프리미엄 대용량 주방세제 500ml 2개',9900)),null);
+assert.equal(comparisonKey({...same[0],analysis:{...same[0].analysis,quantity:50}}),null);
+const conflicting=filterProducts([same[0],{...same[0],price:500},same[1]]);
+assert.deepEqual(conflicting.accepted,[same[1]]);
+assert.equal(conflicting.excluded,2);
+assert.equal(conflicting.reasons[0].reason,'동일 상품 ID의 가격·규격 정보 불일치');
+assert.equal(filterProducts([same[0],same[0]]).accepted.length,1);
+console.log(JSON.stringify({accuracyRegressions:accuracyCases.length,invalidPriceTypes:9,rollMultipack:'pass',genericIdentity:'excluded',inconsistentQuantity:'excluded',conflictingDuplicate:'excluded',source:'synthetic'}));
