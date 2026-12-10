@@ -22,7 +22,18 @@ async function verifyCalculator(page){
   input('usage',100);for(const [i,n,p,a] of [[0,'테스트 A',4000,500],[1,'테스트 B',9000,1000]]){q('name'+i).value=n;q('price'+i).value=p;q('qty'+i).value=a}
   q('calculate').click();if(!q('insight').textContent.includes('월 100 ml 사용')||!q('insight').textContent.includes('월 100원'))fail('manual conversion '+q('insight').textContent);
   const best=q('results').querySelector('.product.best');if(!best.textContent.includes('800원')||![...best.querySelectorAll('dd')].some(x=>x.textContent==='500 ml'))fail('manual price');
-  input('usage',0);if(!q('insight').textContent.includes('올바르게 입력'))fail('invalid usage');
+  // Shipping and full-pack purchase planning must not infer unknown fees.
+  input('usage',500);q('purchase-months').value='3';q('purchase-months').dispatchEvent(new Event('change'));
+  if(!q('purchase-summary').textContent.includes('배송비를 모두 확인'))fail('unknown shipping');
+  input('purchase-shipping-0',3000);input('purchase-shipping-1',0);
+  if(q('purchase-results').querySelectorAll('.purchase-winner').length!==1||!q('purchase-results').querySelector('.purchase-winner').textContent.includes('테스트 B'))fail('shipping-aware ranking '+q('purchase-summary').textContent);
+  input('usage',1000);if(q('purchase-shipping-0').value!=='3000')fail('shipping value lost on usage change');
+  input('usage',500);q('purchase-stock').value='1';q('purchase-stock').dispatchEvent(new Event('change'));
+  if(!q('purchase-summary').textContent.includes('하나뿐')||q('purchase-results').querySelectorAll('.purchase-winner').length)fail('stock cap');
+  q('purchase-stock').value='3';q('purchase-stock').dispatchEvent(new Event('change'));
+    input('usage',0);if(!q('insight').textContent.includes('올바르게 입력'))fail('invalid usage');
+  if(!q('purchase-summary').textContent.includes('확인하세요'))fail('invalid purchase usage');
+  pick('paper');if(q('purchase-shipping-0').value!=='')fail('shipping retained across category');
   return {categories:tested,manual:'pass',invalid:'pass',regression1000ml:'pass'};
  })
 }
