@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),{build,exampleUsage}=require('../household-planner');
+const row=(key,usage,stock,priority=false,options=[{qty:10,price:3000},{qty:20,price:5000}],shipping=0)=>({key,usage,stock,priority,options,shipping});
+assert.equal(exampleUsage('paper',100,4),400);assert.equal(exampleUsage('laundry',100,4),235);assert.equal(exampleUsage('pet',90,4),90);assert.equal(exampleUsage('paper',100,0),null);
+const rows=[row('paper',15,5,true),row('soap',10,0),row('trash',10,10),row('wrap',1,0)];
+const p=build(rows,4500,3);
+assert.equal(p.status,'ready');assert.equal(p.required,6000);assert.equal(p.planned,3000);assert.equal(p.remaining,1500);assert.equal(p.budgetGap,1500);assert.equal(p.deferred,3000);assert.equal(p.unpriced,1);
+assert.equal(p.rows[0].status,'planned');assert.equal(p.rows[0].candidate.packs,1);assert.equal(p.rows[0].candidate.leftover,0);assert.equal(p.rows[0].days,10);assert.equal(p.rows[1].status,'deferred');assert.equal(p.rows[2].status,'enough');assert.equal(p.rows[3].status,'no-fit');
+assert.equal(build(rows,0,3).planned,0);
+const bulk=build([row('paper',15,0,true)],9000,3);assert.equal(bulk.rows[0].candidate.total,5000);assert.equal(bulk.exampleDifference,1000);assert.equal(bulk.rows[0].candidate.leftover,5);
+const ship=build([row('paper',15,0,true,[{qty:10,price:1000},{qty:20,price:3500}],2000)],10000,3);assert.equal(ship.rows[0].candidate.qty,20);assert.equal(ship.rows[0].candidate.total,5500);
+const equal=build([row('paper',10,10)],3000,3);assert.equal(equal.required,0);
+for(const bad of [-1,NaN,Infinity,1.5])assert.equal(build(rows,bad,3).status,'invalid');
+assert.equal(build([null],3000).status,'invalid');assert.equal(build([rows[0],rows[0]],3000).status,'invalid');assert.equal(build([row('paper',-1,0)],3000).status,'invalid');
+assert.equal(build([row('paper',10,0,false,[{qty:0,price:1000}])],3000).status,'invalid');
+console.log(JSON.stringify({household:'pass',priority:'pass',depletion:'pass',budget:'pass',stock:'pass',shipping:'pass',exampleOnly:true}));
