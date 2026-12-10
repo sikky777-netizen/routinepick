@@ -30,7 +30,9 @@ function render(canvas,d,t){if(!canvas.width)canvas.width=W;if(!canvas.height)ca
  const sceneProgress=Math.max(0,Math.min(1,(t-scene.start)/(scene.end-scene.start)));rounded(c,58,940,564,5,2,dark?deep:panel);rounded(c,58,940,Math.max(4,564*sceneProgress),5,2,accent);
  }finally{c.restore()}}
 function supported(){return typeof MediaRecorder!=='undefined'&&typeof HTMLCanvasElement.prototype.captureStream==='function'}
-function chooseMime(audio=false){const types=audio?['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];return types.find(x=>MediaRecorder.isTypeSupported(x))||''}
+function chooseMime(audio=false){const types=audio?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4;codecs=avc1.42001f,mp4a.40.2']:['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];return types.find(x=>MediaRecorder.isTypeSupported(x))||''}
+function audioPeak(buffer){let peak=0;for(let c=0;c<buffer.numberOfChannels;c++){const a=buffer.getChannelData(c);for(let i=0;i<a.length;i++)peak=Math.max(peak,Math.abs(a[i]))}return peak}
+async function verifyAudio(blob,expectedDuration){const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!C)throw Error('저장 파일 음성 검사 미지원 브라우저입니다. Chrome에서 다시 시도하세요.');let decoded;try{decoded=await new C(1,1,48000).decodeAudioData(await blob.arrayBuffer())}catch{throw Error('녹화 파일의 오디오 트랙을 읽을 수 없습니다. Chrome에서 다시 시도하세요.')}if(Math.abs(decoded.duration-expectedDuration)>1.2||audioPeak(decoded)<.001)throw Error('녹화 파일에서 정상 음성이 확인되지 않았습니다. 무음 영상 저장을 차단했습니다.');return true}
 async function record(canvas,d,{onProgress=()=>{},signal,audioBuffer=null}={}){
  if(!supported())throw Error('이 브라우저는 영상 녹화를 지원하지 않습니다. Chrome에서 시도해 주세요.');
  if(document.hidden||signal?.aborted)throw Error('화면 상태 또는 생성 취소를 확인하세요.');
@@ -38,9 +40,9 @@ async function record(canvas,d,{onProgress=()=>{},signal,audioBuffer=null}={}){
  let audio=null,source=null,stream=null,rec=null,destination=null;
  const release=()=>{try{source?.stop()}catch{}stream?.getTracks().forEach(t=>t.stop());destination?.stream.getTracks().forEach(t=>t.stop());if(audio&&audio.state!=='closed')audio.close().catch(()=>{})};
  try{
- if(audioBuffer){if(Math.abs(audioBuffer.duration-12)>.001)throw Error('12초 음성 트랙만 지원합니다.');const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('오디오 녹화 미지원');audio=new C();await audio.resume();if(audio.state!=='running')throw Error('오디오 재생 권한이 필요합니다.');destination=audio.createMediaStreamDestination();source=audio.createBufferSource();source.buffer=audioBuffer;source.connect(destination)}
+ if(audioBuffer){if(Math.abs(audioBuffer.duration-12)>.001)throw Error('12초 음성 트랙만 지원합니다.');if(audioPeak(audioBuffer)<.001)throw Error('합성 음성 트랙이 무음입니다. 장면별 MP3를 확인하세요.');const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('오디오 녹화 미지원');audio=new C();await audio.resume();if(audio.state!=='running')throw Error('오디오 재생 권한이 필요합니다.');destination=audio.createMediaStreamDestination();destination.channelCount=1;source=audio.createBufferSource();source.buffer=audioBuffer;source.connect(destination)}
  await document.fonts?.ready;if(document.hidden||signal?.aborted)throw Error('생성이 중단되었습니다.');
- render(canvas,d,0);stream=canvas.captureStream(30);if(destination)for(const track of destination.stream.getAudioTracks())stream.addTrack(track);
+ render(canvas,d,0);stream=canvas.captureStream(30);if(destination){const tracks=destination.stream.getAudioTracks();if(tracks.length!==1||tracks[0].readyState!=='live')throw Error('녹화용 오디오 트랙을 만들 수 없습니다.');tracks[0].enabled=true;stream.addTrack(tracks[0]);if(stream.getAudioTracks().length!==1)throw Error('오디오 트랙 연결 실패');}
  rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:2500000,...(audioBuffer?{audioBitsPerSecond:96000}:{})});
  }catch(e){release();throw e}
  const chunks=[];
@@ -50,10 +52,10 @@ async function record(canvas,d,{onProgress=()=>{},signal,audioBuffer=null}={}){
  function cancel(){finish('영상 생성을 취소했습니다.')}function hidden(){if(document.hidden)finish('화면이 백그라운드로 전환되어 생성을 중단했습니다.')}
  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
  rec.onerror=()=>finish('영상 인코딩에 실패했습니다.');
- rec.onstop=()=>{cleanup();if(reason||!chunks.length){reject(Error(reason||'빈 영상 파일'));return}const type=rec.mimeType||mimeType;resolve({blob:new Blob(chunks,{type}),extension:type.includes('mp4')?'mp4':'webm',duration:12,audio:!!audioBuffer})};
+ rec.onstop=async()=>{cleanup();if(reason||!chunks.length){reject(Error(reason||'빈 영상 파일'));return}const type=rec.mimeType||mimeType,blob=new Blob(chunks,{type});try{if(audioBuffer)await verifyAudio(blob,12);resolve({blob,extension:type.includes('mp4')?'mp4':'webm',duration:12,audio:!!audioBuffer,audioVerified:!!audioBuffer})}catch(e){reject(e)}};
  function frame(now){if(ended)return;try{const t=audio?Math.max(0,audio.currentTime-audioStart):(now-start)/1000;if(t>=12){finish();return}render(canvas,d,t);onProgress(t/12);raf=requestAnimationFrame(frame)}catch(e){finish(e.message||'장면 렌더링 실패')}}
  signal?.addEventListener('abort',cancel,{once:true});document.addEventListener('visibilitychange',hidden);
- try{rec.start();start=performance.now();if(source){audioStart=audio.currentTime;source.start(audioStart)}raf=requestAnimationFrame(frame);timer=setTimeout(()=>finish('녹화 시간이 초과되었습니다.'),16000)}catch(e){cleanup();reject(e)}
+ try{rec.start();start=performance.now();if(source){audioStart=audio.currentTime+.12;source.start(audioStart)}raf=requestAnimationFrame(frame);timer=setTimeout(()=>finish('녹화 시간이 초과되었습니다.'),16000)}catch(e){cleanup();reject(e)}
  })
 }
 return {render,record,supported};})();
