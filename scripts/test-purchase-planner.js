@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),{plan,parseShipping}=require('../purchase-planner');
+const rows=[{name:'A',price:4000,qty:5,shipping:3000},{name:'B',price:9000,qty:15,shipping:0}];
+const p=plan(rows,5,3,3);assert.equal(p.status,'ready');assert.deepEqual(p.winners,[1]);assert.equal(p.savings,12000);assert.equal(p.rows[0].packs,3);assert.equal(p.rows[0].total,21000);assert.equal(p.rows[1].total,9000);
+assert.equal(plan(rows,5,1,3).winners[0],0);
+const reversal=plan([{price:4000,qty:5,shipping:5000},{price:7000,qty:5,shipping:0}],5,1,3);assert.deepEqual(reversal.winners,[1]);
+const unknown=plan([{...rows[0],shipping:null},rows[1]],5,3,3);assert.equal(unknown.status,'unknown');assert.equal(unknown.rows[0].total,null);assert.deepEqual(unknown.winners,[]);assert.equal(unknown.savings,null);
+const stock=plan(rows,5,3,1);assert.equal(stock.status,'single');assert.equal(stock.rows[1].overstock,true);assert.equal(stock.savings,null);
+assert.equal(plan(rows,1,3,1).status,'overstock');
+const leftover=plan([{price:1000,qty:4,shipping:0},{price:2000,qty:9,shipping:0}],5,3,3);assert.equal(leftover.rows[0].packs,4);assert.equal(leftover.rows[0].leftover,1);assert.equal(leftover.rows[1].packs,2);assert.equal(leftover.rows[1].leftover,3);assert.deepEqual(leftover.winners,[0,1]);
+const decimal=plan([{price:1000,qty:0.1,shipping:0},{price:1000,qty:0.3,shipping:0}],0.3,1,3);assert.equal(decimal.rows[0].packs,3);assert.equal(decimal.rows[1].packs,1);
+for(const bad of [0,-1,NaN,Infinity,1000001,'5'])assert.equal(plan(rows,bad,3,3).status,'invalid');
+for(const bad of ['','-1','1.5','1e3','free','100000001',null,0])assert.equal(parseShipping(bad),null);
+assert.equal(parseShipping('0'),0);assert.equal(parseShipping('3000'),3000);
+assert.equal(plan(rows,5,2,3).status,'invalid');assert.equal(plan(rows,5,3,0).status,'invalid');
+assert.equal(plan([{price:100000000,qty:0.00000000000001,shipping:0},rows[1]],1000000,12,12).status,'unknown');
+console.log(JSON.stringify({purchasePlanner:'pass',shippingReversal:true,unknownShipping:'no ranking',wholePacks:true,leftover:true,stockCap:true,ties:true,source:'synthetic'}));
