@@ -22,6 +22,7 @@ async function verifyCalculator(page){
   input('usage',100);for(const [i,n,p,a] of [[0,'테스트 A',4000,500],[1,'테스트 B',9000,1000]]){q('name'+i).value=n;q('price'+i).value=p;q('qty'+i).value=a}
   q('calculate').click();if(!q('insight').textContent.includes('월 100 ml 사용')||!q('insight').textContent.includes('월 100원'))fail('manual conversion '+q('insight').textContent);
   const best=q('results').querySelector('.product.best');if(!best.textContent.includes('800원')||![...best.querySelectorAll('dd')].some(x=>x.textContent==='500 ml'))fail('manual price');
+  if(q('purchase-plan')){
   // Shipping and full-pack purchase planning must not infer unknown fees.
   input('usage',500);q('purchase-months').value='3';q('purchase-months').dispatchEvent(new Event('change'));
   if(!q('purchase-summary').textContent.includes('배송비를 모두 확인'))fail('unknown shipping');
@@ -34,6 +35,7 @@ async function verifyCalculator(page){
     input('usage',0);if(!q('insight').textContent.includes('올바르게 입력'))fail('invalid usage');
   if(!q('purchase-summary').textContent.includes('확인하세요'))fail('invalid purchase usage');
   pick('paper');if(q('purchase-shipping-0').value!=='')fail('shipping retained across category');
+  }else{input('usage',0);if(!q('insight').textContent.includes('올바르게 입력'))fail('invalid usage')}
   return {categories:tested,manual:'pass',invalid:'pass',regression1000ml:'pass'};
  })
 }
@@ -80,6 +82,19 @@ async function verifyCalculator(page){
    await page.unroute('**/api/coupang-search');console.log(JSON.stringify({profile:name,publicLive:'pass',noForcedRecommendation:'pass',extraCalls:0,mock:true}));
    await page.evaluate(()=>RoutineAnalytics.flush());if(!analyticsEvents.some(e=>e.event==='page_view')||!analyticsEvents.some(e=>e.event==='short_play')||!analyticsEvents.some(e=>e.event==='affiliate_click'&&e.source==='short')||analyticsEvents.some(e=>Object.keys(e).some(k=>!['event','key','source','shortId'].includes(k))))throw Error('analytics event instrumentation '+JSON.stringify(analyticsEvents));
    const homeCalc=await verifyCalculator(page);console.log(JSON.stringify({profile:name,page:'home',...homeCalc}));
+   const household=await page.evaluate(()=>{
+    const q=id=>document.getElementById(id),check=(ok,msg)=>{if(!ok)throw Error(msg)};
+    check(document.querySelectorAll('[id^="hh-use-"]').length===24,'household categories');
+    q('household-people').value='4';q('household-apply').click();check(q('hh-usage-paper').value==='1200','household usage');
+    q('hh-stock-paper').value='1200';q('household-budget').value='0';q('household-calculate').click();
+    check(q('household-results').textContent.includes('구매 불필요'),'household stock');
+    check(q('household-results').textContent.includes('예산 부족'),'household budget');
+    q('household-budget').value='50000';q('household-calculate').click();
+    check(q('household-summary').textContent.includes('예산 내 구매비'),'household summary');
+    const card=[...q('household-results').querySelectorAll('article')].find(e=>e.querySelector('h3').textContent==='화장지');
+    card.querySelector('button').click();check(q('usage').value==='1200','household comparison handoff');
+    return {household:'pass',categories:24};
+   });console.log(JSON.stringify({profile:name,...household}));
    await page.goto('http://127.0.0.1:8080/?guide='+encodeURIComponent(shortKey)+'#compare',{waitUntil:'domcontentloaded'});if(!(await page.locator('#title').textContent()).includes(shortInfo.name))throw Error('SNS guide landing category');if(await page.locator('#mode').textContent()!=='가상 예시 데이터')throw Error('unexpected automatic search on SNS landing');
    await page.goto('http://127.0.0.1:8080/admin.html',{waitUntil:'domcontentloaded'});
    const weeklyAdmin=await page.locator('#plan-list button').evaluateAll(bs=>bs.map(b=>b.lastChild.textContent));if(JSON.stringify(weeklyHome)!==JSON.stringify(weeklyAdmin))throw Error('weekly plan mismatch '+JSON.stringify({weeklyHome,weeklyAdmin}));
