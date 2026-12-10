@@ -21,6 +21,8 @@ async function write(blob,state,current){
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
+ if(req.method==='GET')return res.status(200).json({ok:true,beta:true,configured:false,enabled:false,automaticPublishing:false});
+ return res.status(503).json({error:'개발용 베타: 실제 외부 API 연결 및 수익 기능은 비활성화되어 있습니다.',beta:true});
  if(req.method==='GET')return res.status(200).json({ok:true,enabled:enabled(),mode:'anonymous-aggregate',retentionDays:30});
  if(req.method!=='POST')return res.status(405).json({error:'POST only'});
  let body=req.body;try{if(typeof body==='string'){if(body.length>8000)throw Error();body=JSON.parse(body)}if(!body||JSON.stringify(body).length>8000)throw Error()}catch{return res.status(400).json({error:'invalid request'})}
