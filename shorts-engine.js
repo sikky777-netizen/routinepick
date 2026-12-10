@@ -11,8 +11,8 @@ function availableVariants(key){return [1,2,...(factBank[key]||[]).map((_,i)=>i+
 function factDraft(key,variant){const f=factBank[key]?.[variant-3];if(!f)return null;const [angle,hook,basis,action]=f;return {angle,data:[hook,basis,action,hook,basis+'.',action+'.','구매 기준 안내 · 제품별 표시 확인']}}
 function buildScript(topic,date){
  const variant=Number(topic?.variant||1);const key=topic?.key;const fact=variant>=3?factDraft(key,variant):null;const d=fact?.data||(variant===1?scriptData[key]:variant===2?alternatives[key]:null);if(!d)return null;
- const labels=["관심 유도","비교 기준","핵심 정보","방문 유도"],times=[[0,2],[2,5],[5,10],[10,12]];
- return {version:2,contentId:topic.key+'-v'+variant,variant,angle:fact?.angle||('legacy-'+variant),key:topic.key,date,title:d[0],duration:12,aspect:"9:16",width:1080,height:1920,disclosure:d[6],assetPolicy:"자체 제작 그래픽 또는 사용 권한 확보 소재만 사용",status:"draft",scenes:times.map(([start,end],i)=>({start,end,label:labels[i],caption:i===3?"생활비 절약은 루틴픽\nroutinepick.com":d[i],voice:i===3?"똑똑한 소비, 루틴픽!":d[i+3],visual:["무브랜드 제품 일러스트와 질문","용량·수량 비교 그래픽","단가 또는 구매 기준 강조","루틴픽 로고와 주소"][i]}))};
+ const labels=["관심 유도","비교 기준","주요 정보","방문 유도"],times=[[0,2],[2,5],[5,10],[10,12]];
+ return {version:2,contentId:topic.key+'-v'+variant,variant,angle:fact?.angle||('legacy-'+variant),key:topic.key,date,title:d[0],duration:12,aspect:"9:16",width:1080,height:1920,disclosure:d[6],assetPolicy:"자체 제작 그래픽 또는 사용 권한 확보 소재만 사용",status:"draft",scenes:times.map(([start,end],i)=>({start,end,label:labels[i],caption:i===3?"생활비 절약은 루틴픽\nroutinepickcom":d[i],voice:i===3?"똑똑한 소비, 루틴픽!":d[i+3],visual:["무브랜드 제품 일러스트와 질문","용량·수량 비교 그래픽","단가 또는 구매 기준 강조","루틴픽 로고와 주소"][i]}))};
 }
 return {selectTopic,buildScript,availableVariants};})();
 
