@@ -27,7 +27,7 @@ function render(canvas,d,t){if(!canvas.width)canvas.width=W;if(!canvas.height)ca
  else if(i===1||i===2){rounded(c,58,325,564,450,28,dark?deep:panel);txt(c,i===1?'비교 기준':'핵심 체크',340,380,27,accent);fitBlock(c,scene.caption,555,490,280,dark?accent:fg,54,32,4);fitBlock(c,'같은 조건에서 비교하세요',867,535,90,fg,30,24,2)}
  else{fitBlock(c,'상품 비교는',410,550,110,highlight,52,38,2);rounded(c,58,500,564,165,30,highlight);fitBlock(c,'루틴픽에서',570,520,100,ink,57,38,2);fitBlock(c,'routinepick.com',752,540,100,bg,44,30,1);fitBlock(c,'영상 관련 상품의 단가를 확인하세요',865,535,100,bg,29,24,2)}
  rounded(c,58,962,564,92,16,dark?deep:panel);fitBlock(c,d.disclosure,1008,520,78,fg,22,17,2);
- const sceneProgress=Math.max(0,Math.min(1,(t-scene.start)/(scene.end-scene.start)));rounded(c,58,1070,564,5,2,dark?deep:panel);rounded(c,58,1070,Math.max(4,564*sceneProgress),5,2,accent);
+ const sceneProgress=Math.max(0,Math.min(1,(t-scene.start)/(scene.end-scene.start)));rounded(c,58,940,564,5,2,dark?deep:panel);rounded(c,58,940,Math.max(4,564*sceneProgress),5,2,accent);
  }finally{c.restore()}}
 function supported(){return typeof MediaRecorder!=='undefined'&&typeof HTMLCanvasElement.prototype.captureStream==='function'}
 function chooseMime(audio=false){const types=audio?['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];return types.find(x=>MediaRecorder.isTypeSupported(x))||''}
