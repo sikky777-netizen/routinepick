@@ -1,0 +1,8 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "routinepick-v2-analysis": false
+    }
+  }
+}
