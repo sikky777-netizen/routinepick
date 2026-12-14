@@ -4,5 +4,10 @@
       "includeFiles": "generated/latest-short.*",
       "maxDuration": 60
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "routinepick-v2-analysis": false
+    }
   }
 }
