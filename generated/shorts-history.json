@@ -12,6 +12,17 @@
       "title": "주방세제, 한 번에 얼마나 쓸까?",
       "runId": "48345024885",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 14",
+      "key": "baby",
+      "contentId": "baby-v5",
+      "fingerprint": "326d226549fbe60c715b7f4847bfe60e4623a2f71f5de2bba9b4a0b2dece1311",
+      "title": "겨울 외출 기저귀 준비",
+      "angle": "겨울외출",
+      "planningMode": "seasonal-only",
+      "runId": "48605764782",
+      "status": "rendered-not-published"
     }
   ]
 }
