@@ -23,6 +23,17 @@
       "planningMode": "seasonal-only",
       "runId": "48605764782",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 16",
+      "key": "wrap",
+      "contentId": "wrap-v5",
+      "fingerprint": "5f4a9eb21dceba4480f6f8feaefb19223e8a709b313f94fb9d1435b2b037fde9",
+      "title": "명절 음식 포장할 랩 선택",
+      "angle": "명절보관",
+      "planningMode": "seasonal-only",
+      "runId": "49575512464",
+      "status": "rendered-not-published"
     }
   ]
 }
