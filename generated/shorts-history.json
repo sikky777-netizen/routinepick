@@ -34,6 +34,17 @@
       "planningMode": "seasonal-only",
       "runId": "49575512464",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 17",
+      "key": "trash",
+      "contentId": "trash-v1",
+      "fingerprint": "aa523d774519cb32bf7c6d7a044b6995cd3455b6d445291e2a65220332a88194",
+      "title": "쓰레기봉투, 몇 장인지 보세요",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "49953528178",
+      "status": "rendered-not-published"
     }
   ]
 }
