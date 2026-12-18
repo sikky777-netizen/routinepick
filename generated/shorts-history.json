@@ -45,6 +45,17 @@
       "planningMode": "seasonal-only",
       "runId": "49953528178",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 18",
+      "key": "litter",
+      "contentId": "litter-v1",
+      "fingerprint": "b48e15e35b677e7f07c5b5d95b09fd69d7a46a35a5f798b1ee0025ad874d5fcc",
+      "title": "고양이 모래, 봉투 가격만 비교?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "50192947512",
+      "status": "rendered-not-published"
     }
   ]
 }
