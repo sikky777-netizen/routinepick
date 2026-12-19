@@ -56,6 +56,17 @@
       "planningMode": "seasonal-only",
       "runId": "50192947512",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 19",
+      "key": "beauty",
+      "contentId": "beauty-v1",
+      "fingerprint": "a68ebbe6007c93cbd947bca11768ef7a1b5428f3f8fd80c668c68d4fbb29575a",
+      "title": "샴푸, 큰 통이 더 이득일까?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "50418148525",
+      "status": "rendered-not-published"
     }
   ]
 }
