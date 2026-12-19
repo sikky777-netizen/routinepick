@@ -67,6 +67,17 @@
       "planningMode": "seasonal-only",
       "runId": "50418148525",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 20",
+      "key": "soap",
+      "contentId": "soap-v1",
+      "fingerprint": "0340834bb5f128c7734b4de250e2f1ff72b5cd9a863133ea32cb46992c0dbe7a",
+      "title": "핸드워시, 리필이 더 이득일까?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "50555982013",
+      "status": "rendered-not-published"
     }
   ]
 }
