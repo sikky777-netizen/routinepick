@@ -78,6 +78,17 @@
       "planningMode": "seasonal-only",
       "runId": "50555982013",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 21",
+      "key": "paper",
+      "contentId": "paper-v5",
+      "fingerprint": "b139e0bff1376f9a59e2bafc0a54a98c11ebb7384e7b2ad423b9fdeacb5e5774",
+      "title": "겨울철 화장지, 보관 위치 확인",
+      "angle": "겨울보관",
+      "planningMode": "seasonal-only",
+      "runId": "50700427142",
+      "status": "rendered-not-published"
     }
   ]
 }
