@@ -89,6 +89,17 @@
       "planningMode": "seasonal-only",
       "runId": "50700427142",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 22",
+      "key": "wipes",
+      "contentId": "wipes-v5",
+      "fingerprint": "a29a7eb9960def960c5ea7b9ff8baf6f9aa5437ea5eac2e9ac35002914ac716f",
+      "title": "겨울 외출용 물티슈 확인",
+      "angle": "겨울외출",
+      "planningMode": "seasonal-only",
+      "runId": "50956001208",
+      "status": "rendered-not-published"
     }
   ]
 }
