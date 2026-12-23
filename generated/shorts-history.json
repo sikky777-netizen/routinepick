@@ -100,6 +100,17 @@
       "planningMode": "seasonal-only",
       "runId": "50956001208",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 23",
+      "key": "handcream",
+      "contentId": "handcream-v5",
+      "fingerprint": "5b10315561d6fa7c1ec0c03a4f03d01e988599b0d84fc6e5376e5770141a8229",
+      "title": "겨울 출퇴근 핸드크림",
+      "angle": "겨울외출",
+      "planningMode": "seasonal-only",
+      "runId": "51217487465",
+      "status": "rendered-not-published"
     }
   ]
 }
