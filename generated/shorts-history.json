@@ -111,6 +111,17 @@
       "planningMode": "seasonal-only",
       "runId": "51217487465",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 24",
+      "key": "petbags",
+      "contentId": "petbags-v1",
+      "fingerprint": "fff8c9171be4db70f88bec6f4a55be9d61896f9f346ee6a51aaafe387bfca305",
+      "title": "산책 봉투, 몇 장 들어 있을까?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "51482163006",
+      "status": "rendered-not-published"
     }
   ]
 }
