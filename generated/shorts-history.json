@@ -133,6 +133,17 @@
       "planningMode": "seasonal-only",
       "runId": "51700477853",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 26",
+      "key": "dehumid",
+      "contentId": "dehumid-v1",
+      "fingerprint": "e4ffd138f8fb03249a138ed7734d91dcbb1019856d7f1b8f9d0c803b2f8701bb",
+      "title": "제습제, 용기 크기만 보세요?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "51875279948",
+      "status": "rendered-not-published"
     }
   ]
 }
