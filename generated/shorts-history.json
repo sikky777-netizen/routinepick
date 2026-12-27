@@ -144,6 +144,17 @@
       "planningMode": "seasonal-only",
       "runId": "51875279948",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 27",
+      "key": "paper",
+      "contentId": "paper-v1",
+      "fingerprint": "4bdb3660f1ac2c96a094b614189546f39f88bf27ae943838f6f6746d6c0cae29",
+      "title": "같은 30롤인데 양이 다르다?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "52033036414",
+      "status": "rendered-not-published"
     }
   ]
 }
