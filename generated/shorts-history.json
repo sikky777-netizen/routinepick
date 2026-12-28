@@ -155,6 +155,17 @@
       "planningMode": "seasonal-only",
       "runId": "52033036414",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 28",
+      "key": "gloves",
+      "contentId": "gloves-v5",
+      "fingerprint": "db47db9bfbc91c8e0c4da014e256c680aa97a582c2512a170fb8fb3df1360f82",
+      "title": "겨울 설거지용 장갑 고르기",
+      "angle": "겨울작업",
+      "planningMode": "seasonal-only",
+      "runId": "52199163523",
+      "status": "rendered-not-published"
     }
   ]
 }
