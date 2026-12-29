@@ -166,6 +166,17 @@
       "planningMode": "seasonal-only",
       "runId": "52199163523",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 29",
+      "key": "pet",
+      "contentId": "pet-v1",
+      "fingerprint": "3187f19b8cde37c1ba0b2630ba4258741e556a86a7595b651be734f5c618a8da",
+      "title": "배변패드, 가격만 보면 손해?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "52442848888",
+      "status": "rendered-not-published"
     }
   ]
 }
