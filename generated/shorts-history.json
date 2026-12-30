@@ -177,6 +177,17 @@
       "planningMode": "seasonal-only",
       "runId": "52442848888",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 30",
+      "key": "toothpaste",
+      "contentId": "toothpaste-v1",
+      "fingerprint": "7be6526c0e4c63c53f8f6e56497f6cf08155c3946b29e0f023d3aef2b871f0b7",
+      "title": "치약, 몇 g인지 확인하세요",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "52657968700",
+      "status": "rendered-not-published"
     }
   ]
 }
