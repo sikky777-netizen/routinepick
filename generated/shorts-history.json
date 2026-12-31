@@ -188,6 +188,17 @@
       "planningMode": "seasonal-only",
       "runId": "52657968700",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2026. 12. 31",
+      "key": "bodywash",
+      "contentId": "bodywash-v1",
+      "fingerprint": "4a27d47ac863b85731f856c51c75bad0242d3a2b422096d059e36260b0492a2b",
+      "title": "바디워시, 큰 통이 더 저렴할까?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "52880545249",
+      "status": "rendered-not-published"
     }
   ]
 }
