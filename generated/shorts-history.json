@@ -199,6 +199,17 @@
       "planningMode": "seasonal-only",
       "runId": "52880545249",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2027. 1. 1",
+      "key": "drywipes",
+      "contentId": "drywipes-v1",
+      "fingerprint": "549b61181e0cda5e12990ea71f9fa7386e265ba3ac247cc444d3d8c61ce25d07",
+      "title": "건티슈, 묶음 개수만 보세요?",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "53072088671",
+      "status": "rendered-not-published"
     }
   ]
 }
