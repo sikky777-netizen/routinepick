@@ -210,6 +210,17 @@
       "planningMode": "seasonal-only",
       "runId": "53072088671",
       "status": "rendered-not-published"
+    },
+    {
+      "date": "2027. 1. 2",
+      "key": "sponge",
+      "contentId": "sponge-v1",
+      "fingerprint": "72d6975f227ab8ebcc12776064db67a729ebe45cb7b7d5da246f04a362f5035f",
+      "title": "수세미, 묶음 가격의 함정",
+      "angle": "legacy-1",
+      "planningMode": "seasonal-only",
+      "runId": "53232669213",
+      "status": "rendered-not-published"
     }
   ]
 }
